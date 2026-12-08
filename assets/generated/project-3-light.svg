@@ -1,16 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="286" height="110" viewBox="0 0 286 110" fill="none">
-  <rect x="3" y="3" width="280" height="104" rx="6" fill="#f3f3f1" stroke="#c7c7c6" stroke-width="1.25"/>
-  <!-- Top accent corner bar -->
-  <rect x="3" y="14" width="3" height="16" rx="1" fill="#e75c3a"/>
-  <!-- Project Name -->
-  <text x="16" y="27" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="0.2" fill="#0d0d0d">APTUS AI</text>
-  <!-- Launch arrow -->
-  <text x="270" y="27" text-anchor="end" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="700" fill="#e75c3a">↗</text>
-  <!-- Description lines -->
-  <text x="16" y="49" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#484848">Multi-tenant FAQ AI chatbot widget</text>
-  <text x="16" y="66" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#727272">Groq LLaMA · React npm pkg</text>
-  <!-- Footer row: tag pill + index -->
-  <rect x="16" y="77" width="95.2" height="18" rx="3" fill="rgba(231, 92, 58, 0.11)" stroke="rgba(231, 92, 58, 0.45)" stroke-width="0.9"/>
-  <text x="63.6" y="89.5" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="9.2" font-weight="700" letter-spacing="0.7" fill="#e75c3a">5.0K NPM/YR</text>
-  <text x="270" y="89.5" text-anchor="end" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="9.5" font-weight="600" fill="#727272">#03</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="286" height="96" viewBox="0 0 286 96" fill="none">
+  <rect x="3" y="3" width="280" height="90" rx="6" fill="#f4f4f2" stroke="#cfcfcc" stroke-width="1.25"/>
+  <!-- Real App Logo Slot -->
+  <rect x="14" y="14" width="38" height="38" rx="7" fill="#f0f0ee" stroke="#e2e2de" stroke-width="1"/>
+  <image href="data:image/png;base64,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" x="19" y="19" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+  <!-- Name + Arrow -->
+  <text x="62" y="30" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0d0d0d">Aptus AI</text>
+  <text x="271" y="30" text-anchor="end" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#e75c3a">↗</text>
+  <!-- Concise Description -->
+  <text x="62" y="48" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#4a4a4a">Multi-tenant chatbot &amp; npm widget</text>
+  <!-- Subtle Stack Line -->
+  <line x1="14" y1="62" x2="272" y2="62" stroke="#e2e2de" stroke-width="1"/>
+  <text x="15" y="79" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#757575">Next.js · React · Groq</text>
 </svg>

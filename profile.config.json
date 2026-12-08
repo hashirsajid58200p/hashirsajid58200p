@@ -4,104 +4,150 @@
   "handle": "@hashirsajid58200p",
   "firstName": "HASHIR",
   "lastName": "SAJID",
-  "role": "FULL-STACK AI ENGINEER",
-  "subRole": "E-COMMERCE · SAAS · AI PLATFORMS · PAKISTAN",
-  "statusBadge": "OPEN TO WORK",
-  "tagline": "Ships to prod on Linux.",
+  "role": "Software Engineer",
   "npmPackage": "aptus-ai-chatbot-widget",
+  "grubDownloadsUrl": "https://raw.githubusercontent.com/hashirsajid58200p/grub-themes/stats/badges/total.json",
   "techStack": [
     {
-      "label": "CORE",
-      "items": ["TypeScript", "JavaScript", "Python", "C#", "Shell"]
+      "category": "LANGUAGES",
+      "items": [
+        { "name": "TypeScript", "icon": "typescript" },
+        { "name": "JavaScript", "icon": "javascript" },
+        { "name": "Python", "icon": "python" },
+        { "name": "C#", "icon": "csharp" },
+        { "name": "Shell", "icon": "shell" },
+        { "name": "HTML5", "icon": "html5" }
+      ]
     },
     {
-      "label": "WEB",
-      "items": ["React 19", "Next.js", "Node.js", "Express", "Hono", "Tailwind"]
+      "category": "FRONTEND",
+      "items": [
+        { "name": "React", "icon": "react" },
+        { "name": "Next.js", "icon": "nextjs" },
+        { "name": "Tailwind", "icon": "tailwind" },
+        { "name": "Redux", "icon": "redux" },
+        { "name": "Vite", "icon": "vite" },
+        { "name": "Expo", "icon": "expo" }
+      ]
     },
     {
-      "label": "DATA",
-      "items": ["PostgreSQL", "Supabase", "MongoDB", "MySQL", "SQLite", "pgvector"]
+      "category": "BACKEND",
+      "items": [
+        { "name": "Node.js", "icon": "nodejs" },
+        { "name": "Express", "icon": "express" },
+        { "name": "Hono", "icon": "hono" },
+        { "name": ".NET", "icon": "dotnet" },
+        { "name": "Firebase", "icon": "firebase" },
+        { "name": "Stripe", "icon": "stripe" }
+      ]
     },
     {
-      "label": "AI",
-      "items": ["RAG", "llama.cpp", "Groq", "Gemini", "Vector Search", "SSE"]
+      "category": "DATABASES",
+      "items": [
+        { "name": "PostgreSQL", "icon": "postgresql" },
+        { "name": "Supabase", "icon": "supabase" },
+        { "name": "MongoDB", "icon": "mongodb" },
+        { "name": "MySQL", "icon": "mysql" },
+        { "name": "SQLite", "icon": "sqlite" },
+        { "name": "Prisma", "icon": "prisma" }
+      ]
     },
     {
-      "label": "CLOUD",
-      "items": ["AWS", "Cloudflare Workers", "Docker", "Terraform", "Linux"]
+      "category": "AI",
+      "items": [
+        { "name": "Gemini", "icon": "gemini" },
+        { "name": "OpenAI", "icon": "openai" },
+        { "name": "Claude", "icon": "claude" },
+        { "name": "LangChain", "icon": "langchain" },
+        { "name": "Ollama", "icon": "ollama" },
+        { "name": "HuggingFace", "icon": "huggingface" }
+      ]
+    },
+    {
+      "category": "DEVOPS",
+      "items": [
+        { "name": "AWS", "icon": "aws" },
+        { "name": "Cloudflare", "icon": "cloudflare" },
+        { "name": "Docker", "icon": "docker" },
+        { "name": "Terraform", "icon": "terraform" },
+        { "name": "Linux", "icon": "linux" },
+        { "name": "Git", "icon": "git" }
+      ]
     }
   ],
   "projects": [
     {
       "id": "infinity-llm",
-      "name": "INFINITY LLM",
-      "tag": "MOBILE AI",
-      "desc1": "Offline AI & local RAG workspace",
-      "desc2": "Expo · llama.cpp GGUF · BYOK",
+      "name": "Infinity LLM",
+      "desc": "Offline AI & local RAG mobile app",
+      "stack": "Expo · llama.cpp · SQLite",
+      "logo": "logos/infinity-llm.png",
       "url": "https://github.com/hashirsajid58200p/infinity-llm"
     },
     {
       "id": "arcdraw",
-      "name": "ARCDRAW",
-      "tag": "LIVE APP",
-      "desc1": "Collaborative whiteboard + AI agent",
-      "desc2": "Next.js 16 · Hono · CF Workers",
+      "name": "ArcDraw",
+      "desc": "Collaborative infinite whiteboard",
+      "stack": "Next.js · Hono · CF Workers",
+      "logo": "logos/arcdraw.png",
       "url": "https://app.arcdraw.workers.dev"
     },
     {
       "id": "aptus-ai",
-      "name": "APTUS AI",
-      "tag": "SAAS + NPM",
-      "desc1": "Multi-tenant FAQ AI chatbot widget",
-      "desc2": "Groq LLaMA · React npm pkg",
+      "name": "Aptus AI",
+      "desc": "Multi-tenant chatbot & npm widget",
+      "stack": "Next.js · React · Groq",
+      "logo": "logos/aptus-favicon.png",
       "url": "https://aptus-ai.vercel.app"
     },
     {
       "id": "stride",
-      "name": "STRIDE",
-      "tag": "E-COMMERCE",
-      "desc1": "Footwear store w/ vector search & RAG",
-      "desc2": "React · Supabase · Stripe · AWS",
+      "name": "Stride",
+      "desc": "Footwear e-commerce w/ RAG search",
+      "stack": "React · Supabase · Stripe",
+      "logo": "logos/stride-dark.png",
+      "logoLight": "logos/stride-light.png",
+      "logoWide": true,
       "url": "https://stride-full-stack.vercel.app/"
     },
     {
       "id": "quickstart-ai",
-      "name": "QUICKSTART AI",
-      "tag": "OPEN SOURCE",
-      "desc1": "AI agents for chat, voice & outbound",
-      "desc2": "TypeScript · Voice · Lead Gen",
+      "name": "Quickstart AI",
+      "desc": "Open-source chat & voice AI agents",
+      "stack": "TypeScript · Voice · Agents",
+      "logo": "logos/quickstart-ai.svg",
       "url": "https://quickstartai.site/"
     },
     {
       "id": "grub-themes",
-      "name": "GRUB THEMES",
-      "tag": "100+ STARS",
-      "desc1": "11 custom Linux GRUB2 boot themes",
-      "desc2": "Interactive Shell installer · Linux",
+      "name": "GRUB Themes",
+      "desc": "11 custom Linux GRUB2 boot themes",
+      "stack": "Shell · Linux · GRUB2",
+      "logo": "icons/grub-linux.svg",
       "url": "https://github.com/hashirsajid58200p/grub-themes"
     },
     {
       "id": "webbroom",
-      "name": "WEBBROOM",
-      "tag": "EXTENSION",
-      "desc1": "Blocks ads, Shorts, Reels & AI slop",
-      "desc2": "Local-first MV3 · Chrome & Firefox",
+      "name": "WebBroom",
+      "desc": "Blocks ads, Shorts, Reels & clutter",
+      "stack": "TypeScript · MV3 Extension",
+      "logo": "logos/webbroom.png",
       "url": "https://github.com/hashirsajid58200p/webbroom"
     },
     {
       "id": "formundo",
-      "name": "FORMUNDO",
-      "tag": "EXTENSION",
-      "desc1": "Restores lost forms & drafts locally",
-      "desc2": "AES-256-GCM · Pre-Wipe Shield",
+      "name": "FormUndo",
+      "desc": "Encrypted local form draft recovery",
+      "stack": "TypeScript · AES-256-GCM",
+      "logo": "logos/formundo.png",
       "url": "https://hashirsajid58200p.github.io/formundo/"
     },
     {
       "id": "dloader",
-      "name": "VIDMARK",
-      "tag": "DLOADER",
-      "desc1": "Universal video timestamp bookmarks",
-      "desc2": "Chrome Extension · Canvas Snapshots",
+      "name": "DLoader",
+      "desc": "Universal video timestamp bookmarks",
+      "stack": "JavaScript · Chrome Extension",
+      "logo": "logos/dloader.png",
       "url": "https://github.com/hashirsajid58200p/dloader"
     }
   ],
@@ -119,45 +165,41 @@
   },
   "links": [
     {
-      "id": "portfolio",
-      "label": "Portfolio",
+      "id": "website",
+      "label": "Website",
+      "icon": "link-website",
       "url": "https://hashirsajid.vercel.app/",
       "primary": true
     },
     {
       "id": "linkedin",
       "label": "LinkedIn",
+      "icon": "link-linkedin",
       "url": "https://www.linkedin.com/in/hashirsajid"
     },
     {
       "id": "x",
-      "label": "X / Twitter",
+      "label": "X",
+      "icon": "link-x",
       "url": "https://x.com/hs58200p"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "icon": "link-discord",
+      "url": "https://discord.com/users/1348037205976940547"
     },
     {
       "id": "email",
       "label": "Email",
+      "icon": "link-email",
       "url": "mailto:hs58200p@gmail.com"
     },
     {
       "id": "resume",
-      "label": "Resume / CV",
+      "label": "Resume",
+      "icon": "link-resume",
       "url": "https://drive.google.com/file/d/1giHDGaktcZl7ApcaX5ElPsXwaMOYE9qY/view?usp=drive_link"
-    },
-    {
-      "id": "npm",
-      "label": "Aptus NPM",
-      "url": "https://www.npmjs.com/package/aptus-ai-chatbot-widget"
-    },
-    {
-      "id": "grub",
-      "label": "GRUB Themes",
-      "url": "https://github.com/hashirsajid58200p/grub-themes"
-    },
-    {
-      "id": "whatsapp",
-      "label": "WhatsApp",
-      "url": "https://api.whatsapp.com/send/?phone=923424406447"
     }
   ]
 }
