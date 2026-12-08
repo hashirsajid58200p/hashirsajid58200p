@@ -1,0 +1,163 @@
+{
+  "username": "hashirsajid58200p",
+  "windowTitle": "hashir.exe",
+  "handle": "@hashirsajid58200p",
+  "firstName": "HASHIR",
+  "lastName": "SAJID",
+  "role": "FULL-STACK AI ENGINEER",
+  "subRole": "E-COMMERCE · SAAS · AI PLATFORMS · PAKISTAN",
+  "statusBadge": "OPEN TO WORK",
+  "tagline": "Ships to prod on Linux.",
+  "npmPackage": "aptus-ai-chatbot-widget",
+  "techStack": [
+    {
+      "label": "CORE",
+      "items": ["TypeScript", "JavaScript", "Python", "C#", "Shell"]
+    },
+    {
+      "label": "WEB",
+      "items": ["React 19", "Next.js", "Node.js", "Express", "Hono", "Tailwind"]
+    },
+    {
+      "label": "DATA",
+      "items": ["PostgreSQL", "Supabase", "MongoDB", "MySQL", "SQLite", "pgvector"]
+    },
+    {
+      "label": "AI",
+      "items": ["RAG", "llama.cpp", "Groq", "Gemini", "Vector Search", "SSE"]
+    },
+    {
+      "label": "CLOUD",
+      "items": ["AWS", "Cloudflare Workers", "Docker", "Terraform", "Linux"]
+    }
+  ],
+  "projects": [
+    {
+      "id": "infinity-llm",
+      "name": "INFINITY LLM",
+      "tag": "MOBILE AI",
+      "desc1": "Offline AI & local RAG workspace",
+      "desc2": "Expo · llama.cpp GGUF · BYOK",
+      "url": "https://github.com/hashirsajid58200p/infinity-llm"
+    },
+    {
+      "id": "arcdraw",
+      "name": "ARCDRAW",
+      "tag": "LIVE APP",
+      "desc1": "Collaborative whiteboard + AI agent",
+      "desc2": "Next.js 16 · Hono · CF Workers",
+      "url": "https://app.arcdraw.workers.dev"
+    },
+    {
+      "id": "aptus-ai",
+      "name": "APTUS AI",
+      "tag": "SAAS + NPM",
+      "desc1": "Multi-tenant FAQ AI chatbot widget",
+      "desc2": "Groq LLaMA · React npm pkg",
+      "url": "https://aptus-ai.vercel.app"
+    },
+    {
+      "id": "stride",
+      "name": "STRIDE",
+      "tag": "E-COMMERCE",
+      "desc1": "Footwear store w/ vector search & RAG",
+      "desc2": "React · Supabase · Stripe · AWS",
+      "url": "https://stride-full-stack.vercel.app/"
+    },
+    {
+      "id": "quickstart-ai",
+      "name": "QUICKSTART AI",
+      "tag": "OPEN SOURCE",
+      "desc1": "AI agents for chat, voice & outbound",
+      "desc2": "TypeScript · Voice · Lead Gen",
+      "url": "https://quickstartai.site/"
+    },
+    {
+      "id": "grub-themes",
+      "name": "GRUB THEMES",
+      "tag": "100+ STARS",
+      "desc1": "11 custom Linux GRUB2 boot themes",
+      "desc2": "Interactive Shell installer · Linux",
+      "url": "https://github.com/hashirsajid58200p/grub-themes"
+    },
+    {
+      "id": "webbroom",
+      "name": "WEBBROOM",
+      "tag": "EXTENSION",
+      "desc1": "Blocks ads, Shorts, Reels & AI slop",
+      "desc2": "Local-first MV3 · Chrome & Firefox",
+      "url": "https://github.com/hashirsajid58200p/webbroom"
+    },
+    {
+      "id": "formundo",
+      "name": "FORMUNDO",
+      "tag": "EXTENSION",
+      "desc1": "Restores lost forms & drafts locally",
+      "desc2": "AES-256-GCM · Pre-Wipe Shield",
+      "url": "https://hashirsajid58200p.github.io/formundo/"
+    },
+    {
+      "id": "dloader",
+      "name": "VIDMARK",
+      "tag": "DLOADER",
+      "desc1": "Universal video timestamp bookmarks",
+      "desc2": "Chrome Extension · Canvas Snapshots",
+      "url": "https://github.com/hashirsajid58200p/dloader"
+    }
+  ],
+  "fastfetch": {
+    "userHost": "hashir@Vergil",
+    "rows": [
+      { "key": "OS", "value": "Ubuntu 26.04.1 LTS x86_64" },
+      { "key": "Host", "value": "R14P Series" },
+      { "key": "Kernel", "value": "Linux 7.0.0-44-generic" },
+      { "key": "DE / Shell", "value": "GNOME · bash" },
+      { "key": "CPU", "value": "AMD Ryzen 5 7430U" },
+      { "key": "GPU", "value": "AMD Radeon Graphics" },
+      { "key": "Memory", "value": "24.00 GiB" }
+    ]
+  },
+  "links": [
+    {
+      "id": "portfolio",
+      "label": "Portfolio",
+      "url": "https://hashirsajid.vercel.app/",
+      "primary": true
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/hashirsajid"
+    },
+    {
+      "id": "x",
+      "label": "X / Twitter",
+      "url": "https://x.com/hs58200p"
+    },
+    {
+      "id": "email",
+      "label": "Email",
+      "url": "mailto:hs58200p@gmail.com"
+    },
+    {
+      "id": "resume",
+      "label": "Resume / CV",
+      "url": "https://drive.google.com/file/d/1giHDGaktcZl7ApcaX5ElPsXwaMOYE9qY/view?usp=drive_link"
+    },
+    {
+      "id": "npm",
+      "label": "Aptus NPM",
+      "url": "https://www.npmjs.com/package/aptus-ai-chatbot-widget"
+    },
+    {
+      "id": "grub",
+      "label": "GRUB Themes",
+      "url": "https://github.com/hashirsajid58200p/grub-themes"
+    },
+    {
+      "id": "whatsapp",
+      "label": "WhatsApp",
+      "url": "https://api.whatsapp.com/send/?phone=923424406447"
+    }
+  ]
+}
