@@ -372,13 +372,13 @@
   
     
     <text x="28" y="226" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4a4a4a">TOTAL CONTRIBUTIONS</text>
-    <text x="28" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#e75c3a">3,448</text>
+    <text x="28" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#e75c3a">3,467</text>
     <line x1="217" y1="214" x2="217" y2="262" stroke="#e2e2de" stroke-width="1"/>
     <text x="229" y="226" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4a4a4a">GITHUB STARS</text>
     <text x="229" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#0d0d0d">130</text>
     <line x1="418" y1="214" x2="418" y2="262" stroke="#e2e2de" stroke-width="1"/>
     <text x="430" y="226" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4a4a4a">NPM DOWNLOADS</text>
-    <text x="430" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#0d0d0d">4,967</text>
+    <text x="430" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#0d0d0d">4,970</text>
     <line x1="619" y1="214" x2="619" y2="262" stroke="#e2e2de" stroke-width="1"/>
     <text x="631" y="226" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4a4a4a">GRUB DOWNLOADS</text>
     <text x="631" y="257" font-family="'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#0d0d0d">5,515</text>
