@@ -342,9 +342,118 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
 }
 
 /**
+ * Builds Orbit Buddy with 2D multi-waypoint roaming (up/down/left/right across the Hero card),
+ * direction-aware sprite animation (run-left / run-right / wave), and timed speech bubbles on stops.
+ * Uses pure SVG SMIL (<animateTransform> + <animate>) for 100% GitHub <img> compatibility.
+ */
+function buildOrbitRoamer(t, totalDownloads, orbitStripUri) {
+  const spr = 54;
+  const half = spr / 2;
+  const sheetW = spr * 12;
+  const DUR = 36; // seconds for full 6-stop exploration loop
+
+  // 6 organic 2D waypoints (center x, y inside 860x404 hero) with safe speech-bubble offsets
+  const stops = [
+    { x: 754, y: 162, say: "hey, i'm orbit", bxOffset: -18 },
+    { x: 616, y: 108, say: "shipping daily", bxOffset: 0 },
+    { x: 214, y: 112, say: "check projects ↓", bxOffset: 0 },
+    { x: 102, y: 164, say: "open to build", bxOffset: 24 },
+    { x: 424, y: 344, say: "say hi on discord", bxOffset: -6 },
+    { x: 678, y: 298, say: `${fmtCompact(totalDownloads)}+ downloads`, bxOffset: 0 },
+  ];
+
+  // Build synchronized timeline: each segment = [pause at stop i] + [travel i -> i+1]
+  // Pause = 3.2s, Travel = 2.8s => 6.0s per leg * 6 legs = 36.0s total
+  const pauseDur = 3.2;
+  const legDur = DUR / stops.length; // 6.0s
+
+  const posValues = [];
+  const posKeyTimes = [];
+  const spriteXValues = [];
+  const spriteKeyTimes = [];
+  const bubbles = [];
+
+  const pushSprite = (timeSec, frameIdx) => {
+    const kt = Math.min(1, Math.max(0, timeSec / DUR));
+    spriteKeyTimes.push(kt.toFixed(5));
+    spriteXValues.push(String(-frameIdx * spr));
+  };
+
+  for (let i = 0; i < stops.length; i++) {
+    const cur = stops[i];
+    const next = stops[(i + 1) % stops.length];
+    const tStart = i * legDur;
+    const tPauseEnd = tStart + pauseDur;
+    const tLegEnd = tStart + legDur;
+
+    // Position holds steady during stop, then glides linearly to next waypoint
+    posValues.push(`${cur.x - half} ${cur.y - half}`);
+    posKeyTimes.push((tStart / DUR).toFixed(5));
+    posValues.push(`${cur.x - half} ${cur.y - half}`);
+    posKeyTimes.push((tPauseEnd / DUR).toFixed(5));
+
+    // Wave frames (0 -> 1 -> 2 -> 3 -> 2 -> 1 -> 0) while stopped
+    const waveFrames = [0, 1, 2, 3, 2, 1, 2, 3, 1, 0];
+    const waveStep = pauseDur / waveFrames.length;
+    waveFrames.forEach((f, idx) => pushSprite(tStart + idx * waveStep, f));
+
+    // Run frames (4..7 = left, 8..11 = right) while gliding to next waypoint
+    const movingRight = next.x >= cur.x;
+    const runSeq = movingRight ? [8, 9, 10, 11, 8, 9, 10, 11] : [4, 5, 6, 7, 4, 5, 6, 7];
+    const travelDur = tLegEnd - tPauseEnd;
+    const runStep = travelDur / runSeq.length;
+    runSeq.forEach((f, idx) => pushSprite(tPauseEnd + idx * runStep, f));
+
+    // Speech bubble visible ONLY while stopped at this waypoint
+    const bStart = ((tStart + 0.25) / DUR).toFixed(5);
+    const bEnd = ((tPauseEnd - 0.15) / DUR).toFixed(5);
+    const bw = Math.max(92, Math.round(cur.say.length * 6.8 + 22));
+    const bh = 23;
+    const bx = Math.round(half - bw / 2 + cur.bxOffset);
+    const by = -bh - 7;
+    const tailX = half;
+
+    // Static snapshot (t=0) keeps first bubble cleanly visible when rendered without SMIL
+    const initialVis = i === 0 ? "visible" : "hidden";
+    const visValues = i === 0 ? "visible;hidden;hidden" : "hidden;visible;hidden;hidden";
+    const visKeys = i === 0 ? `0;${bEnd};1` : `0;${bStart};${bEnd};1`;
+
+    bubbles.push(`
+      <g visibility="${initialVis}">
+        <animate attributeName="visibility" values="${visValues}" keyTimes="${visKeys}" calcMode="discrete" dur="${DUR}s" repeatCount="indefinite"/>
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="${t.card}" stroke="${t.accent}" stroke-width="1"/>
+        <path d="M${tailX - 4} ${by + bh} L${tailX} ${by + bh + 4.5} L${tailX + 4} ${by + bh}" fill="${t.card}" stroke="${t.accent}" stroke-width="1" stroke-linejoin="round"/>
+        <line x1="${tailX - 3.5}" y1="${by + bh}" x2="${tailX + 3.5}" y2="${by + bh}" stroke="${t.card}" stroke-width="1.4"/>
+        <text x="${bx + bw / 2}" y="${by + 15}" text-anchor="middle" font-family="${FONT_MONO}" font-size="10.5" font-weight="500" fill="${t.fg}">${esc(cur.say)}</text>
+      </g>`);
+  }
+
+  // Close seamless loop at t = 1
+  const first = stops[0];
+  posValues.push(`${first.x - half} ${first.y - half}`);
+  posKeyTimes.push("1");
+  pushSprite(DUR, 0);
+
+  return `
+    <g class="orbit-roamer" transform="translate(${first.x - half} ${first.y - half})">
+      <animateTransform attributeName="transform" type="translate" values="${posValues.join(";")}" keyTimes="${posKeyTimes.join(";")}" dur="${DUR}s" repeatCount="indefinite" calcMode="linear"/>
+      <ellipse cx="${half}" cy="${spr - 2}" rx="13" ry="3" fill="#000000" opacity="${t.name === "dark" ? "0.45" : "0.16"}"/>
+      <g class="orbit-bob">
+        <svg x="0" y="0" width="${spr}" height="${spr}" viewBox="0 0 ${spr} ${spr}" overflow="hidden">
+          <image href="${orbitStripUri}" x="0" y="0" width="${sheetW}" height="${spr}" preserveAspectRatio="none">
+            <animate attributeName="x" values="${spriteXValues.join(";")}" keyTimes="${spriteKeyTimes.join(";")}" dur="${DUR}s" calcMode="discrete" repeatCount="indefinite"/>
+          </image>
+        </svg>
+      </g>
+      ${bubbles.join("")}
+    </g>`;
+}
+
+/**
  * 1. Architectural Hero Card (860 x 404)
- * - Clean 42px top bar: <HS/> mark + hashirsajid58200p on left, quiet cycling status on right
- * - Edge-to-edge 5px Bayer-dithered Orange Solar Eclipse & Orbital Horizon + roaming Orbit Buddy
+ * - Clean 42px top bar: <HS/> mark on left, quiet cycling status on right
+ * - Edge-to-edge 5px Bayer-dithered Orange Solar Eclipse & Orbital Horizon
+ * - 2D wandering Orbit Buddy with SMIL speech bubbles across the Hero card
  * - Bottom split: Hashir Sajid + calm bio on left | Clean 3-row architectural hairline ledger on right
  */
 function renderHeroSvg(t, stats) {
@@ -360,11 +469,7 @@ function renderHeroSvg(t, stats) {
   const orbitStripUri = pngDataUri("orbit/orbit-strip.png");
   const totalDownloads = (stats.npmDownloads || 0) + (stats.grubDownloads || 0);
   const eclipseMarkup = buildPixelEclipseBanner(t, 0, bannerY, W, bannerH);
-
-  // Orbit Buddy sprite geometry (12 frames: 864x72 -> scaled 64px)
-  const sprSize = 64;
-  const sprSheetW = sprSize * 12;
-  const sprY = bannerY + bannerH - sprSize - 8;
+  const orbitMarkup = buildOrbitRoamer(t, totalDownloads, orbitStripUri);
 
   // 3 clean horizontal ledger rows on the right
   const rowH = bodyH / 3; // 68px each
@@ -397,9 +502,6 @@ function renderHeroSvg(t, stats) {
     <clipPath id="banner-clip">
       <rect x="0" y="${bannerY}" width="${W}" height="${bannerH}"/>
     </clipPath>
-    <clipPath id="orbit-frame">
-      <rect x="0" y="0" width="${sprSize}" height="${sprSize}"/>
-    </clipPath>
     <style>
       .eclipse-pulse {
         animation: coronaBreath 5.2s ease-in-out infinite;
@@ -416,53 +518,12 @@ function renderHeroSvg(t, stats) {
       @keyframes st2 { 0%, 33.2% { opacity: 0; } 33.3%, 66.5% { opacity: 1; } 66.6%, 100% { opacity: 0; } }
       @keyframes st3 { 0%, 66.5% { opacity: 0; } 66.6%, 99.9% { opacity: 1; } 100% { opacity: 0; } }
 
-      /* Orbit Buddy patrolling along the orbital horizon */
-      .orbit-roam {
-        animation: orbitPatrol 16s ease-in-out infinite;
-      }
-      @keyframes orbitPatrol {
-        0%, 24%   { transform: translate(732px, ${sprY}px); }
-        46%, 68%  { transform: translate(588px, ${sprY - 4}px); }
-        90%, 100% { transform: translate(732px, ${sprY}px); }
-      }
       .orbit-bob {
-        animation: orbitFloat 2.8s ease-in-out infinite;
+        animation: orbitFloat 2.6s ease-in-out infinite;
       }
       @keyframes orbitFloat {
         0%, 100% { transform: translateY(0px); }
         50%      { transform: translateY(-4px); }
-      }
-      .orbit-sprite {
-        animation: orbitFrames 16s steps(1, end) infinite;
-      }
-      @keyframes orbitFrames {
-        /* Wave at right horizon */
-        0%   { transform: translateX(0px); }
-        4%   { transform: translateX(-${sprSize * 1}px); }
-        8%   { transform: translateX(-${sprSize * 2}px); }
-        12%  { transform: translateX(-${sprSize * 3}px); }
-        16%  { transform: translateX(-${sprSize * 2}px); }
-        20%  { transform: translateX(-${sprSize * 1}px); }
-        23%  { transform: translateX(0px); }
-        /* Glide left toward eclipse rim */
-        24%  { transform: translateX(-${sprSize * 4}px); }
-        29%  { transform: translateX(-${sprSize * 5}px); }
-        34%  { transform: translateX(-${sprSize * 6}px); }
-        39%  { transform: translateX(-${sprSize * 7}px); }
-        43%  { transform: translateX(-${sprSize * 4}px); }
-        /* Wave beside eclipse */
-        46%  { transform: translateX(0px); }
-        51%  { transform: translateX(-${sprSize * 1}px); }
-        56%  { transform: translateX(-${sprSize * 2}px); }
-        61%  { transform: translateX(-${sprSize * 3}px); }
-        65%  { transform: translateX(-${sprSize * 1}px); }
-        /* Glide back right */
-        68%  { transform: translateX(-${sprSize * 8}px); }
-        73%  { transform: translateX(-${sprSize * 9}px); }
-        78%  { transform: translateX(-${sprSize * 10}px); }
-        83%  { transform: translateX(-${sprSize * 11}px); }
-        88%  { transform: translateX(-${sprSize * 8}px); }
-        90%, 100% { transform: translateX(0px); }
       }
     </style>
   </defs>
@@ -491,15 +552,6 @@ function renderHeroSvg(t, stats) {
     <rect x="0" y="${bannerY}" width="${W}" height="${bannerH}" fill="${t.bannerBg}"/>
     <g clip-path="url(#banner-clip)">
       ${eclipseMarkup}
-      <!-- Orbit Buddy on the right horizon -->
-      <g class="orbit-roam">
-        <ellipse cx="${sprSize / 2}" cy="${sprSize - 3}" rx="16" ry="3.5" fill="#000000" opacity="${t.name === "dark" ? "0.52" : "0.18"}"/>
-        <g class="orbit-bob">
-          <g clip-path="url(#orbit-frame)">
-            <image class="orbit-sprite" href="${orbitStripUri}" x="0" y="0" width="${sprSheetW}" height="${sprSize}" preserveAspectRatio="none"/>
-          </g>
-        </g>
-      </g>
     </g>
 
     <!-- Hairline Below Banner -->
@@ -510,13 +562,16 @@ function renderHeroSvg(t, stats) {
     <text x="28" y="${bodyY + 96}" font-family="${FONT_SANS}" font-size="14.5" font-weight="400" fill="${t.muted}">I build full-stack web apps, voice AI pipelines,</text>
     <text x="28" y="${bodyY + 118}" font-family="${FONT_SANS}" font-size="14.5" font-weight="400" fill="${t.muted}">mobile tools, and open-source software.</text>
 
-    <text x="28" y="${bodyY + 168}" font-family="${FONT_MONO}" font-size="11.5" font-weight="400" fill="${t.dim}">full-stack &amp; ai engineer  ·  hashirsajid.vercel.app</text>
+    <text x="28" y="${bodyY + 168}" font-family="${FONT_MONO}" font-size="11.5" font-weight="400" fill="${t.dim}">full-stack &amp; ai engineer</text>
 
     <!-- Vertical Hairline Divider -->
     <line x1="${splitX}" y1="${bodyY}" x2="${splitX}" y2="${H}" stroke="${t.hairline}" stroke-width="1"/>
 
     <!-- Right 3-Row Architectural Metric Ledger -->
     ${ledgerMarkup}
+
+    <!-- 2D Roaming Orbit Buddy + Timed Speech Bubbles (glides freely across the entire hero) -->
+    ${orbitMarkup}
   </g>
 
   <!-- Crisp Outer Border -->
@@ -749,11 +804,11 @@ async function main() {
     hashes[`hero-${themeKey}`] = writeSvg(`hero-${themeKey}.svg`, renderHeroSvg(t, stats));
     hashes[`bar-projects-${themeKey}`] = writeSvg(
       `bar-projects-${themeKey}.svg`,
-      renderSectionBarSvg(t, "Projects", "View all")
+      renderSectionBarSvg(t, "Projects", "View more")
     );
     hashes[`bar-exp-${themeKey}`] = writeSvg(
       `bar-exp-${themeKey}.svg`,
-      renderSectionBarSvg(t, "Experience & Open Source")
+      renderSectionBarSvg(t, "Experience & Open Source", "View more")
     );
 
     content.projects.forEach((item, idx) => {
