@@ -902,17 +902,23 @@ function renderMasterProfileSvg(t, stats, content) {
 }
 
 /**
- * 2. Clean Single-Row Mono Link Tile (6 balanced tiles, 143 x 46) — Original clean monospace typography
+ * 2. Clean Single-Row Mono Link Tile (6 tiles summing to exact 860px & 100%, flush with outer card edges!)
+ * Outer left (idx 0) starts at x=0.5, outer right (idx 5) ends at x=W-0.5, and every inner gap is exact 8px (4+4)
+ * matching the 8px center gutter between directory cards!
  */
-function renderFooterTileSvg(t, link, width) {
-  const W = width;
+function renderFooterTileSvg(t, link, idx, total) {
+  const W = link.width;
   const H = 46;
+  const rx = idx === 0 ? 0.5 : 4;
+  const rw = idx === 0 || idx === total - 1 ? W - 4.5 : W - 8;
+  const centerX = rx + rw / 2;
+
   const label = link.label.toUpperCase();
-  const textX = Math.round(W / 2 - 7);
+  const textX = Math.round(centerX - 7);
   const arrowX = Math.round(textX + label.length * 4.2 + 12);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
+  <rect x="${rx}" y="4" width="${rw}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
   <text x="${textX}" y="27.5" text-anchor="middle" font-family="${FONT_MONO}" font-size="11.5" font-weight="500" letter-spacing="1.1" fill="${t.fg}">${esc(label)}</text>
   <path d="M${arrowX} 26.5 L${arrowX + 6.5} 20 M${arrowX + 1.8} 20 H${arrowX + 6.5} V24.7" fill="none" stroke="${t.accent}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
@@ -1225,12 +1231,12 @@ function buildContent(stats) {
   ];
 
   const footer = [
-    { label: "Website", url: "https://hashirsajid.vercel.app", width: 143 },
-    { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 143 },
-    { label: "X", url: "https://x.com/Hashir_Sajid_", width: 143 },
-    { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 143 },
-    { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 143 },
-    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 143 },
+    { label: "Website", url: "https://hashirsajid.vercel.app", width: 146, pct: "17%" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 146, pct: "17%" },
+    { label: "X", url: "https://x.com/Hashir_Sajid_", width: 138, pct: "16%" },
+    { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 146, pct: "17%" },
+    { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 138, pct: "16%" },
+    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 146, pct: "17%" },
   ];
 
   const patreonUrl =
@@ -1243,7 +1249,7 @@ function buildReadme(hashes, content, enabledThemes) {
   const masterImg = `<a href="https://hashirsajid.vercel.app">${mediaTag("profile", "100%", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
 
   const footRow = content.footer
-    .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, "16%", f.label, hashes, enabledThemes)}</a>`)
+    .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, f.pct, f.label, hashes, enabledThemes)}</a>`)
     .join("");
 
   const patreonBanner = `<a href="${content.patreonUrl}">${mediaTag("patreon", "100%", "Tip My Work on Patreon", hashes, enabledThemes)}</a>`;
@@ -1278,7 +1284,7 @@ async function main() {
     content.footer.forEach((link, idx) => {
       hashes[`foot-${idx + 1}-${themeKey}`] = writeSvg(
         `foot-${idx + 1}-${themeKey}.svg`,
-        renderFooterTileSvg(t, link, link.width)
+        renderFooterTileSvg(t, link, idx, content.footer.length)
       );
     });
 
