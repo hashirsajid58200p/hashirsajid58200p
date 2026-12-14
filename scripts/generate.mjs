@@ -233,16 +233,49 @@ async function fetchLiveStats() {
 }
 
 /**
- * Live Animated 5px Bayer 4x4 Pixel-Dithered Orange Black Hole with Real Swirling 3D Accretion Rings!
- * - Keplerian 3D elliptical pixel plasma streams orbit BEHIND (top arc) and IN FRONT OF (bottom arc) the black hole core
- * - Inner accretion ring orbits faster (4.6s) than outer accretion ring (7.6s)
- * - Counter-rotating blazing pixel photon-ring flares swirl 360deg around the event horizon
- * - Subtle distant pixel starfield drifts behind deep space
+ * Helper: horizontal run-length merging of 5px pixel cells into compact SVG <path> per palette color
+ */
+function buildRleBuckets(t, grid, ox, oy, cell, filterFn) {
+  const buckets = t.eclipse.map(() => []);
+  const rows = grid.length;
+  const cols = grid[0].length;
+  for (let r = 0; r < rows; r++) {
+    let c = 0;
+    while (c < cols) {
+      const idx = grid[r][c];
+      if (idx < 0 || (filterFn && !filterFn(r, c, idx))) {
+        c++;
+        continue;
+      }
+      let run = 1;
+      while (c + run < cols && grid[r][c + run] === idx && (!filterFn || filterFn(r, c + run, idx))) {
+        run++;
+      }
+      const x = ox + c * cell;
+      const y = oy + r * cell;
+      const rw = run * cell;
+      buckets[idx].push(`M${x} ${y}h${rw}v${cell}h-${rw}z`);
+      c += run;
+    }
+  }
+  return buckets
+    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
+    .filter(Boolean)
+    .join("\n    ");
+}
+
+/**
+ * True 5px Pixel-Grid Phase-Frame Animated Black Hole Eclipse!
+ * - ZERO extra rings, ZERO floating rotated rectangles — animates ONLY the existing 5px Bayer pixels of:
+ *   1. Existing tilted accretion ring (top-left -> bottom-right): Doppler plasma waves orbit around the ellipse
+ *   2. Existing horizontal equatorial disk: relativistic plasma ripples flow smoothly along the disk
+ *   3. Existing circular photon corona: gravitational-lensing hotspots swirl 360deg around the event horizon
+ * - Uses 8 seamless delta-compressed + RLE-merged frames cycling via native SMIL visibility (1.6s loop)
  */
 function buildPixelEclipseBanner(t, ox, oy, w, h) {
   const cell = 5;
   const cols = Math.ceil(w / cell); // 172 exact
-  const rows = Math.ceil(h / cell);
+  const rows = Math.ceil(h / cell); // 32 exact
   const bayer = [
     [0, 8, 2, 10],
     [12, 4, 14, 6],
@@ -250,97 +283,190 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
     [15, 7, 13, 5],
   ];
 
-  const bucketsStaticBack = t.eclipse.map(() => []);
-  const bucketsStaticFront = t.eclipse.map(() => []);
-  const bucketsPulse = t.eclipse.map(() => []);
-  const bucketsStars = t.eclipse.map(() => []);
-  const bucketsPhotonA = t.eclipse.map(() => []);
-  const bucketsPhotonB = t.eclipse.map(() => []);
-
-  const cx = w * 0.5;   // 430
-  const cy = 88;        // relative to oy -> absolute (430, 130)
-  const absCx = ox + cx;
-  const absCy = oy + cy;
+  const cx = w * 0.5; // 430
+  const cy = 88;      // relative to oy -> absolute (430, 130)
   const ringR = 52;
+  const levels = t.eclipse.length;
+  const FRAMES = 8;
+  const DUR = 1.6; // seconds per full seamless phase cycle (~5 fps crisp pixel-art motion)
 
   const hash01 = (c, r, seed) => {
     const v = Math.sin(c * 127.1 + r * 311.7 + seed * 74.7) * 43758.5453;
     return v - Math.floor(v);
   };
 
-  for (let r = 0; r < rows; r++) {
-    const pyPx = (r + 0.5) * cell;
-    for (let c = 0; c < cols; c++) {
-      const px = (c + 0.5) * cell;
-      const dx = px - cx;
-      const dy = pyPx - cy;
-      const dist = Math.hypot(dx, dy);
+  // Precompute all 8 phase frames on the exact 5x5 Bayer grid
+  const grids = [];
+  for (let k = 0; k < FRAMES; k++) {
+    const phi = (2 * Math.PI * k) / FRAMES;
+    const grid = Array.from({ length: rows }, () => new Int8Array(cols).fill(-1));
 
-      // 1. Stationary base Bayer Black Hole Corona + Equatorial Disk + Tilted Ring glow
-      let corona = 0;
-      if (dist >= ringR - 2) {
-        const outerDist = dist - ringR;
-        corona = Math.exp(-outerDist / 18) * 0.88 + Math.exp(-(outerDist * outerDist) / 26) * 0.58;
-      } else {
-        const innerDist = ringR - dist;
-        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.28;
+    for (let r = 0; r < rows; r++) {
+      const pyPx = (r + 0.5) * cell;
+      for (let c = 0; c < cols; c++) {
+        const px = (c + 0.5) * cell;
+        const dx = px - cx;
+        const dy = pyPx - cy;
+        const dist = Math.hypot(dx, dy);
+
+        // 1. Existing Circular Photon Corona with 360deg swirling plasma hotspots
+        const ang = Math.atan2(dy, dx);
+        const coronaFlow = 0.85 + 0.19 * Math.sin(ang * 2 + phi) + 0.13 * Math.cos(ang * 3 - phi * 2);
+        let corona = 0;
+        if (dist >= ringR - 2) {
+          const outerDist = dist - ringR;
+          corona =
+            (Math.exp(-outerDist / 18) * 0.88 + Math.exp(-(outerDist * outerDist) / 26) * 0.58) *
+            coronaFlow;
+        } else {
+          const innerDist = ringR - dist;
+          corona = Math.exp(-(innerDist * innerDist) / 6.0) * 0.24;
+        }
+
+        // 2. Existing Horizontal Equatorial Disk with relativistic streaming ripples
+        const eqDist = Math.abs(pyPx - cy);
+        const horizReach = Math.exp(-Math.abs(dx) / 300);
+        const flareW = 4.0 + horizReach * 9.5;
+        const eqFlow = 0.78 + 0.26 * Math.sin(dx * 0.048 - phi * 2);
+        let flare = Math.exp(-(eqDist * eqDist) / (flareW * flareW)) * (0.22 + horizReach * 0.82) * eqFlow;
+        if (dist < ringR - 3) flare *= 0.08;
+
+        // 3. Existing Tilted Accretion Ring (top-left -> bottom-right) with orbiting plasma waves
+        const tiltX = dx * 0.9816 + dy * 0.1908;
+        const tiltY = -dx * 0.1908 + dy * 0.9816;
+        const ellipDist = Math.abs(Math.hypot(tiltX / 2.78, tiltY / 0.41) - 96);
+        const theta = Math.atan2(tiltY / 0.41, tiltX / 2.78);
+        const ringFlow = 0.70 + 0.36 * Math.sin(theta * 3 - phi) + 0.20 * Math.cos(theta * 5 - phi * 2);
+        let orbitArc = Math.exp(-(ellipDist * ellipDist) / 38) * 0.58 * ringFlow;
+        // Top half of tilted ring passes cleanly BEHIND the dark event horizon; bottom half sweeps IN FRONT
+        if (dist < ringR - 3 && tiltY < 0) orbitArc *= 0.05;
+
+        // Quiet static background stars in outer space
+        const starBoost = dist > ringR + 28 && eqDist > 22 && hash01(c, r, 1) > 0.986 ? 0.34 : 0;
+
+        const intensity = Math.min(1, Math.max(0, corona + flare + orbitArc + starBoost));
+        if (intensity < 0.058) continue;
+
+        const scaled = intensity * (levels - 1);
+        const lo = Math.floor(scaled);
+        const frac = scaled - lo;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        grid[r][c] = Math.min(levels - 1, lo + (frac > thr ? 1 : 0));
       }
+    }
+    grids.push(grid);
+  }
 
-      const eqDist = Math.abs(pyPx - cy);
-      const horizReach = Math.exp(-Math.abs(dx) / 300);
-      const flareW = 4.0 + horizReach * 9.5;
-      let flare = Math.exp(-(eqDist * eqDist) / (flareW * flareW)) * (0.20 + horizReach * 0.80);
-      if (dist < ringR - 3) flare *= 0.08;
+  // Delta-compression mask: cells unchanged across all 8 frames go into static base ONCE!
+  const isDynamic = Array.from({ length: rows }, () => new Uint8Array(cols));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v0 = grids[0][r][c];
+      for (let k = 1; k < FRAMES; k++) {
+        if (grids[k][r][c] !== v0) {
+          isDynamic[r][c] = 1;
+          break;
+        }
+      }
+    }
+  }
 
-      // Tilted accretion disk base glow (-11 deg)
-      const tiltX = dx * 0.9816 + dy * 0.1908;
-      const tiltY = -dx * 0.1908 + dy * 0.9816;
-      const ellipDist = Math.abs(Math.hypot(tiltX / 2.78, tiltY / 0.41) - 96);
-      const orbitArc = Math.exp(-(ellipDist * ellipDist) / 38) * 0.54;
+  const staticMarkup = buildRleBuckets(t, grids[0], ox, oy, cell, (r, c) => isDynamic[r][c] === 0);
 
-      const isFrontArc = tiltY >= 0 && orbitArc > 0.14;
-      const staticInt = Math.min(1, Math.max(0, corona + flare + orbitArc));
-      if (staticInt >= 0.06) {
+  // Build 8 synchronized discrete SMIL delta frames (frame 0 visible at t=0 for static snapshots!)
+  const frameGroups = grids.map((grid, k) => {
+    const paths = buildRleBuckets(t, grid, ox, oy, cell, (r, c) => isDynamic[r][c] === 1);
+    const tStart = (k / FRAMES).toFixed(5);
+    const tEnd = ((k + 1) / FRAMES).toFixed(5);
+    let initialVis = "hidden";
+    let visVals = "";
+    let visKeys = "";
+    if (k === 0) {
+      initialVis = "visible";
+      visVals = "visible;hidden;hidden";
+      visKeys = `0;${tEnd};1`;
+    } else if (k === FRAMES - 1) {
+      visVals = "hidden;visible;visible";
+      visKeys = `0;${tStart};1`;
+    } else {
+      visVals = "hidden;visible;hidden;hidden";
+      visKeys = `0;${tStart};${tEnd};1`;
+    }
+    return `
+  <g visibility="${initialVis}" shape-rendering="crispEdges">
+    <animate attributeName="visibility" values="${visVals}" keyTimes="${visKeys}" calcMode="discrete" dur="${DUR}s" repeatCount="indefinite"/>
+    ${paths}
+  </g>`;
+  });
+
+  return `
+  <!-- Static base Bayer pixels (unchanged across all 8 frames) -->
+  <g shape-rendering="crispEdges">
+    ${staticMarkup}
+  </g>
+  <!-- 8 Seamless Pixel-Grid Delta Frames animating the existing tilted ring, equatorial disk & photon corona -->
+  ${frameGroups.join("")}`;
+}
+
+/**
+ * Reusable Animated 5px Bayer Pixel Ribbon for Section Header Bars (860 x 44)
+ * Matches the dark-first cosmic orange pixel style of the Footer & Hero!
+ */
+function buildSectionBarPixelRibbonDef(t) {
+  const W = 860;
+  const H = 44;
+  const cell = 5;
+  const cols = Math.ceil(W / cell); // 172 exact
+  const rows = Math.ceil(H / cell); // 9 exact
+  const bayer = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+
+  const bucketsA = t.eclipse.map(() => []);
+  const bucketsB = t.eclipse.map(() => []);
+  const hash01 = (c, r, seed) => {
+    const v = Math.sin(c * 137.3 + r * 293.1 + seed * 41.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  for (let r = 0; r < rows; r++) {
+    const v = (r + 0.5) / rows;
+    for (let c = 0; c < cols; c++) {
+      const u = c / cols;
+      // Sleek drifting orange pixel wave across the dark bar
+      const ridgeA = 0.52 + Math.sin(u * Math.PI * 4) * 0.24;
+      const dA = Math.abs(v - ridgeA);
+      const waveA = Math.exp(-(dA * dA) / 0.032) * (0.58 + 0.24 * Math.sin(u * Math.PI * 6 + 0.5));
+      const starA = dA > 0.28 && hash01(c, r, 1) > 0.982 ? 0.34 : 0;
+      const intA = Math.min(1, Math.max(waveA, starA));
+
+      if (intA >= 0.11) {
         const levels = t.eclipse.length;
-        const scaled = staticInt * (levels - 1);
+        const scaled = intA * (levels - 1);
         const lo = Math.floor(scaled);
         const frac = scaled - lo;
         const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
         const idx = Math.min(levels - 1, lo + (frac > thr ? 1 : 0));
-        const x = ox + c * cell;
-        const y = oy + r * cell;
-        const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
-        if (idx >= levels - 2) bucketsPulse[idx].push(cmd);
-        else if (isFrontArc && dist < ringR + 8) bucketsStaticFront[idx].push(cmd);
-        else bucketsStaticBack[idx].push(cmd);
+        if (idx > 0 || starA > 0) {
+          const x1 = c * cell;
+          const x2 = x1 + W;
+          const y = r * cell;
+          bucketsA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        }
       }
 
-      // 2. Subtle slowly drifting deep-space starfield (periodic 860px)
-      if (dist > ringR + 24 && eqDist > 20 && hash01(c, r, 1) > 0.985) {
-        const idx = hash01(c, r, 2) > 0.6 ? 4 : 2;
-        const x1 = ox + c * cell;
-        const x2 = x1 + w;
-        const y = oy + r * cell;
-        bucketsStars[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
-      }
-
-      // 3. Swirling asymmetric photon-ring pixel flares right around the circular event horizon!
-      if (dist >= ringR - 2 && dist <= ringR + 20) {
-        const ang = Math.atan2(dy, dx);
-        const rimFalloff = Math.exp(-Math.pow((dist - (ringR + 3)) / 8, 2));
-        const lobeA = Math.pow(0.5 + 0.5 * Math.cos(ang * 2 + 0.4), 2.4) * rimFalloff;
-        const lobeB = Math.pow(0.5 + 0.5 * Math.sin(ang * 3 - 0.8), 2.8) * rimFalloff;
-        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
-        const x = ox + c * cell;
-        const y = oy + r * cell;
-        if (lobeA > 0.36 && lobeA > thr) {
-          const idx = lobeA > 0.72 ? t.eclipse.length - 1 : t.eclipse.length - 2;
-          bucketsPhotonA[idx].push(`M${x} ${y}h${cell}v${cell}h-${cell}z`);
-        }
-        if (lobeB > 0.40 && lobeB > thr) {
-          const idx = lobeB > 0.76 ? t.eclipse.length - 1 : t.eclipse.length - 3;
-          bucketsPhotonB[idx].push(`M${x} ${y}h${cell}v${cell}h-${cell}z`);
-        }
+      const ridgeB = 0.48 + Math.cos(u * Math.PI * 4 - 1.2) * 0.24;
+      const dB = Math.abs(v - ridgeB);
+      const sparkB = (dB < 0.2 && hash01(c, r, 2) > 0.945) || hash01(c, r, 3) > 0.992 ? 0.82 : 0;
+      if (sparkB > 0) {
+        const idx = t.eclipse.length - 2;
+        const x1 = c * cell;
+        const x2 = x1 + W;
+        const y = r * cell;
+        bucketsB[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
       }
     }
   }
@@ -349,99 +475,29 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
     buckets
       .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
       .filter(Boolean)
-      .join("\n    ");
-
-  // Build Keplerian 3D orbiting pixel plasma clusters along the exact tilted accretion ring & equatorial disk!
-  // Inside <g transform="translate(absCx, absCy) rotate(-11)">:
-  //   y < 0  => TOP arc (passes BEHIND the black hole core!)
-  //   y >= 0 => BOTTOM arc (sweeps IN FRONT OF the lower event horizon!)
-  const makeOrbitStream = (rx, ry, dur, count, colors, lengths) => {
-    const pathD = `M ${-rx} 0 A ${rx} ${ry} 0 1 1 ${rx} 0 A ${rx} ${ry} 0 1 1 ${-rx} 0`;
-    const particles = [];
-    for (let i = 0; i < count; i++) {
-      const begin = -((i / count) * dur).toFixed(2);
-      const len = lengths[i % lengths.length];
-      const fill = colors[i % colors.length];
-      const hPx = i % 3 === 0 ? 5 : 4;
-      particles.push(
-        `<rect x="${-Math.round(len / 2)}" y="${-Math.round(hPx / 2)}" width="${len}" height="${hPx}" fill="${fill}">` +
-          `<animateMotion path="${pathD}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" rotate="auto"/>` +
-          `</rect>`
-      );
-    }
-    return particles.join("\n      ");
-  };
-
-  const brightColors = [t.eclipse[6], t.eclipse[5], t.eclipse[4], t.eclipse[5]];
-  const warmColors = [t.eclipse[5], t.eclipse[4], t.eclipse[6], t.eclipse[3]];
-
-  // Outer tilted ring (7.6s) + inner fast Keplerian shear inside the same tilted ring band (5.0s)
-  // Plus horizontal equatorial plasma stream behind the event horizon (6.2s)
-  const outerRingStream = makeOrbitStream(268, 42, 7.6, 16, warmColors, [20, 15, 10, 25, 10, 15, 20]);
-  const innerRingStream = makeOrbitStream(242, 37, 5.0, 12, brightColors, [15, 10, 20, 10, 15, 10]);
-  const eqRingStream = makeOrbitStream(415, 4, 6.2, 14, brightColors, [25, 15, 20, 10, 15, 20]);
+      .join("\n      ");
 
   return `
-  <defs>
-    <clipPath id="bh-back-clip">
-      <rect x="-430" y="-95" width="860" height="95"/>
+    <clipPath id="sec-bar-clip">
+      <rect x="0.5" y="2" width="${W - 1}" height="${H - 4}" rx="10"/>
     </clipPath>
-    <clipPath id="bh-front-clip">
-      <rect x="-430" y="0" width="860" height="95"/>
-    </clipPath>
-  </defs>
-
-  <!-- Layer 1: Slowly drifting deep-space pixel stars -->
-  <g class="star-drift" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.75" : "0.6"}">
-    ${renderBuckets(bucketsStars)}
-  </g>
-
-  <!-- Layer 2: Base Bayer Black Hole Corona & Back Accretion Glow -->
-  <g shape-rendering="crispEdges">
-    ${renderBuckets(bucketsStaticBack)}
-  </g>
-
-  <!-- Layer 3: Swirling Pixel Photon-Ring Flares (counter-rotating 360deg around event horizon!) -->
-  <g shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.92" : "0.78"}">
-    <animateTransform attributeName="transform" type="rotate" from="0 ${absCx} ${absCy}" to="360 ${absCx} ${absCy}" dur="12s" repeatCount="indefinite"/>
-    ${renderBuckets(bucketsPhotonA)}
-  </g>
-  <g shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.82" : "0.68"}">
-    <animateTransform attributeName="transform" type="rotate" from="360 ${absCx} ${absCy}" to="0 ${absCx} ${absCy}" dur="8.5s" repeatCount="indefinite"/>
-    ${renderBuckets(bucketsPhotonB)}
-  </g>
-
-  <!-- Layer 4: BACK-HALF 3D Orbiting Accretion Ring & Equatorial Plasma (passes BEHIND the Black Hole!) -->
-  <g opacity="0">
-    <animate attributeName="opacity" to="1" dur="0.01s" fill="freeze"/>
-    <g transform="translate(${absCx} ${absCy}) rotate(-11)" clip-path="url(#bh-back-clip)" shape-rendering="crispEdges">
-      ${outerRingStream}
-      ${innerRingStream}
-    </g>
-    <g transform="translate(${absCx} ${absCy})" shape-rendering="crispEdges" opacity="0.9">
-      ${eqRingStream}
-    </g>
-  </g>
-
-  <!-- Layer 5: Pitch-Dark / Ivory Event Horizon Core (unbroken shadow disc) -->
-  <circle cx="${absCx}" cy="${absCy}" r="${ringR - 5}" fill="${t.bannerBg}"/>
-
-  <!-- Layer 6: Blazing Event Horizon Rim Pulse -->
-  <g class="eclipse-pulse" shape-rendering="crispEdges">
-    ${renderBuckets(bucketsPulse)}
-  </g>
-  <g shape-rendering="crispEdges">
-    ${renderBuckets(bucketsStaticFront)}
-  </g>
-
-  <!-- Layer 7: FRONT-HALF 3D Orbiting Accretion Ring Plasma (sweeps IN FRONT OF the lower rim!) -->
-  <g opacity="0">
-    <animate attributeName="opacity" to="1" dur="0.01s" fill="freeze"/>
-    <g transform="translate(${absCx} ${absCy}) rotate(-11)" clip-path="url(#bh-front-clip)" shape-rendering="crispEdges">
-      ${outerRingStream}
-      ${innerRingStream}
-    </g>
-  </g>`;
+    <linearGradient id="sec-edge-mask" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="${t.bannerBg}" stop-opacity="0.94"/>
+      <stop offset="34%" stop-color="${t.bannerBg}" stop-opacity="0.72"/>
+      <stop offset="56%" stop-color="${t.bannerBg}" stop-opacity="0.10"/>
+      <stop offset="82%" stop-color="${t.bannerBg}" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="${t.bannerBg}" stop-opacity="0.94"/>
+    </linearGradient>
+    <g id="sec-pixel-bg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="${t.bannerBg}"/>
+      <g class="sec-drift-a" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.72" : "0.66"}">
+        ${renderBuckets(bucketsA)}
+      </g>
+      <g class="sec-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.82" : "0.68"}">
+        ${renderBuckets(bucketsB)}
+      </g>
+      <rect x="0" y="0" width="${W}" height="${H}" fill="url(#sec-edge-mask)"/>
+    </g>`;
 }
 
 /**
@@ -554,22 +610,33 @@ function buildFullReadmeOrbitRoamer(t, stats, orbitStripUri) {
 }
 
 /**
- * Helper to render a Section Bar inside the Unified Master SVG (2D pixel heading + crisp pixel arrow)
+ * Helper to render a Section Bar inside the Unified Master SVG
+ * Features dark-first animated Bayer pixel-ribbon backdrop (matching Footer) + crisp 2D pixel heading + pixel arrow!
  */
-function sectionBarFragment(t, y, title, rightHint) {
+function sectionBarFragment(t, y, title, rightHint, mirrorBg = false) {
   const W = 860;
   const H = 44;
   const px = 2; // 7 * 2 = 14px crisp 2D pixel heading
-  const textGeo = buildPixelTextPath(title.toUpperCase(), 18, Math.round((H - 7 * px) / 2), px);
-  const arrowGeo = buildPixelGridPath(PIXEL_ARROW_NE, W - 26, Math.round((H - 5 * px) / 2), px);
+  const textY = Math.round((H - 7 * px) / 2);
+  const arrowY = Math.round((H - 5 * px) / 2);
+  const textGeo = buildPixelTextPath(title.toUpperCase(), 18, textY, px);
+  const textShadow = buildPixelTextPath(title.toUpperCase(), 20, textY + 2, px);
+  const arrowGeo = buildPixelGridPath(PIXEL_ARROW_NE, W - 26, arrowY, px);
+  const bgUse = mirrorBg
+    ? `<g transform="translate(${W}, 0) scale(-1, 1)"><use href="#sec-pixel-bg"/></g>`
+    : `<use href="#sec-pixel-bg"/>`;
   return `
   <g transform="translate(0, ${y})">
-    <rect x="0.5" y="4" width="${W - 1}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
+    <g clip-path="url(#sec-bar-clip)">
+      ${bgUse}
+    </g>
+    <rect x="0.5" y="2" width="${W - 1}" height="${H - 4}" rx="10" stroke="${t.border}" stroke-width="1" fill="none"/>
     <g shape-rendering="crispEdges">
+      <path d="${textShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.9" : "0.6"}"/>
       <path d="${textGeo.path}" fill="${t.fg}"/>
       <path d="${arrowGeo.path}" fill="${t.accent}"/>
     </g>
-    <text x="${W - 36}" y="25.5" text-anchor="end" font-family="${FONT_MONO}" font-size="11" font-weight="400" fill="${t.dim}">${esc(rightHint)}</text>
+    <text x="${W - 36}" y="25.5" text-anchor="end" font-family="${FONT_MONO}" font-size="11" font-weight="400" fill="${t.fgSoft}">${esc(rightHint)}</text>
   </g>`;
 }
 
@@ -623,6 +690,7 @@ function renderMasterProfileSvg(t, stats, content) {
   const orbitStripUri = pngDataUri("orbit/orbit-strip.png");
   const totalDownloads = (stats.npmDownloads || 0) + (stats.grubDownloads || 0);
   const eclipseMarkup = buildPixelEclipseBanner(t, 0, bannerY, W, bannerH);
+  const secRibbonDef = buildSectionBarPixelRibbonDef(t);
   const orbitMarkup = buildFullReadmeOrbitRoamer(t, stats, orbitStripUri);
 
   const rowH = bodyH / 3;
@@ -655,21 +723,21 @@ function renderMasterProfileSvg(t, stats, content) {
     <clipPath id="banner-clip">
       <rect x="0" y="${bannerY}" width="${W}" height="${bannerH}"/>
     </clipPath>
+    ${secRibbonDef}
     <style>
-      .eclipse-pulse {
-        animation: coronaBreath 4.2s ease-in-out infinite;
+      .sec-drift-a {
+        animation: secLeft 18s linear infinite;
       }
-      @keyframes coronaBreath {
-        0%, 100% { opacity: 0.78; }
-        50%      { opacity: 1; }
+      .sec-drift-b {
+        animation: secRight 13s linear infinite;
       }
-
-      .star-drift {
-        animation: driftStars 28s linear infinite;
-      }
-      @keyframes driftStars {
+      @keyframes secLeft {
         from { transform: translateX(0px); }
         to   { transform: translateX(-860px); }
+      }
+      @keyframes secRight {
+        from { transform: translateX(-860px); }
+        to   { transform: translateX(0px); }
       }
 
       .status-1 { animation: st1 9s steps(1, end) infinite; }
@@ -727,14 +795,14 @@ function renderMasterProfileSvg(t, stats, content) {
   <rect x="0.5" y="0.5" width="${W - 1}" height="${heroH - 1}" rx="14" stroke="${t.border}" stroke-width="1" fill="none"/>
 
   <!-- PROJECTS BLOCK -->
-  ${sectionBarFragment(t, projBarY, "Projects", "View more")}
+  ${sectionBarFragment(t, projBarY, "Projects", "View more", false)}
   ${cardFragment(t, 0, projRow1Y, colW, content.projects[0])}
   ${cardFragment(t, col2X, projRow1Y, colW, content.projects[1])}
   ${cardFragment(t, 0, projRow2Y, colW, content.projects[2])}
   ${cardFragment(t, col2X, projRow2Y, colW, content.projects[3])}
 
   <!-- EXPERIENCE & OPEN SOURCE BLOCK -->
-  ${sectionBarFragment(t, expBarY, "Experience & Open Source", "View more")}
+  ${sectionBarFragment(t, expBarY, "Experience & Open Source", "View more", true)}
   ${cardFragment(t, 0, expRow1Y, colW, content.experienceAndOss[0])}
   ${cardFragment(t, col2X, expRow1Y, colW, content.experienceAndOss[1])}
   ${cardFragment(t, 0, expRow2Y, colW, content.experienceAndOss[2])}
@@ -747,30 +815,19 @@ function renderMasterProfileSvg(t, stats, content) {
 }
 
 /**
- * 2. Clean Single-Row 2D Pixel Link Button Tile (6 balanced tiles, 143 x 46)
+ * 2. Clean Single-Row Mono Link Tile (6 balanced tiles, 143 x 46) — Original clean monospace typography
  */
 function renderFooterTileSvg(t, link, width) {
   const W = width;
   const H = 46;
-  const px = 2; // 7 * 2 = 14px crisp 2D pixel label
   const label = link.label.toUpperCase();
-  const gap = 8;
-  const arrowW = 5 * px;
-  const dummy = buildPixelTextPath(label, 0, 0, px);
-  const totalW = dummy.width + gap + arrowW;
-  const startX = Math.round((W - totalW) / 2);
-  const textY = Math.round((H - 7 * px) / 2);
-  const arrowY = Math.round((H - 5 * px) / 2);
-
-  const textGeo = buildPixelTextPath(label, startX, textY, px);
-  const arrowGeo = buildPixelGridPath(PIXEL_ARROW_NE, startX + dummy.width + gap, arrowY, px);
+  const textX = Math.round(W / 2 - 7);
+  const arrowX = Math.round(textX + label.length * 4.2 + 12);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
   <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
-  <g shape-rendering="crispEdges">
-    <path d="${textGeo.path}" fill="${t.fg}"/>
-    <path d="${arrowGeo.path}" fill="${t.accent}"/>
-  </g>
+  <text x="${textX}" y="27.5" text-anchor="middle" font-family="${FONT_MONO}" font-size="11.5" font-weight="500" letter-spacing="1.1" fill="${t.fg}">${esc(label)}</text>
+  <path d="M${arrowX} 26.5 L${arrowX + 6.5} 20 M${arrowX + 1.8} 20 H${arrowX + 6.5} V24.7" fill="none" stroke="${t.accent}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 }
