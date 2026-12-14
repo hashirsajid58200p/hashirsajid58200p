@@ -554,17 +554,22 @@ function buildFullReadmeOrbitRoamer(t, stats, orbitStripUri) {
 }
 
 /**
- * Helper to render a Section Bar inside the Unified Master SVG
+ * Helper to render a Section Bar inside the Unified Master SVG (2D pixel heading + crisp pixel arrow)
  */
 function sectionBarFragment(t, y, title, rightHint) {
   const W = 860;
-  const H = 42;
+  const H = 44;
+  const px = 2; // 7 * 2 = 14px crisp 2D pixel heading
+  const textGeo = buildPixelTextPath(title.toUpperCase(), 18, Math.round((H - 7 * px) / 2), px);
+  const arrowGeo = buildPixelGridPath(PIXEL_ARROW_NE, W - 26, Math.round((H - 5 * px) / 2), px);
   return `
   <g transform="translate(0, ${y})">
     <rect x="0.5" y="4" width="${W - 1}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
-    <text x="16" y="25.5" font-family="${FONT_SANS}" font-size="13.5" font-weight="600" letter-spacing="-0.1" fill="${t.fg}">${esc(title)}</text>
-    <text x="${W - 34}" y="25" text-anchor="end" font-family="${FONT_MONO}" font-size="11" font-weight="400" fill="${t.dim}">${esc(rightHint)}</text>
-    <path d="M${W - 24} 25 L${W - 16} 17 M${W - 21.6} 17 H${W - 16} V22.6" fill="none" stroke="${t.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g shape-rendering="crispEdges">
+      <path d="${textGeo.path}" fill="${t.fg}"/>
+      <path d="${arrowGeo.path}" fill="${t.accent}"/>
+    </g>
+    <text x="${W - 36}" y="25.5" text-anchor="end" font-family="${FONT_MONO}" font-size="11" font-weight="400" fill="${t.dim}">${esc(rightHint)}</text>
   </g>`;
 }
 
@@ -605,12 +610,12 @@ function renderMasterProfileSvg(t, stats, content) {
 
   // Section Y coordinates
   const projBarY = heroH + 14;         // 418
-  const projRow1Y = projBarY + 42;     // 460
-  const projRow2Y = projRow1Y + 84;    // 544
-  const expBarY = projRow2Y + 84 + 14; // 642
-  const expRow1Y = expBarY + 42;       // 684
-  const expRow2Y = expRow1Y + 84;      // 768
-  const H = expRow2Y + 84 + 4;         // 856
+  const projRow1Y = projBarY + 44;     // 462
+  const projRow2Y = projRow1Y + 84;    // 546
+  const expBarY = projRow2Y + 84 + 14; // 644
+  const expRow1Y = expBarY + 44;       // 688
+  const expRow2Y = expRow1Y + 84;      // 772
+  const H = expRow2Y + 84 + 4;         // 860
 
   const colW = 426;
   const col2X = 434;
@@ -742,38 +747,76 @@ function renderMasterProfileSvg(t, stats, content) {
 }
 
 /**
- * 2. Clean Single-Row Mono Link Tile (6 balanced tiles, 143 x 46)
+ * 2. Clean Single-Row 2D Pixel Link Button Tile (6 balanced tiles, 143 x 46)
  */
 function renderFooterTileSvg(t, link, width) {
   const W = width;
   const H = 46;
+  const px = 2; // 7 * 2 = 14px crisp 2D pixel label
   const label = link.label.toUpperCase();
-  const textX = Math.round(W / 2 - 7);
-  const arrowX = Math.round(textX + label.length * 4.2 + 12);
+  const gap = 8;
+  const arrowW = 5 * px;
+  const dummy = buildPixelTextPath(label, 0, 0, px);
+  const totalW = dummy.width + gap + arrowW;
+  const startX = Math.round((W - totalW) / 2);
+  const textY = Math.round((H - 7 * px) / 2);
+  const arrowY = Math.round((H - 5 * px) / 2);
+
+  const textGeo = buildPixelTextPath(label, startX, textY, px);
+  const arrowGeo = buildPixelGridPath(PIXEL_ARROW_NE, startX + dummy.width + gap, arrowY, px);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
   <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
-  <text x="${textX}" y="27.5" text-anchor="middle" font-family="${FONT_MONO}" font-size="11.5" font-weight="500" letter-spacing="1.1" fill="${t.fg}">${esc(label)}</text>
-  <path d="M${arrowX} 26.5 L${arrowX + 6.5} 20 M${arrowX + 1.8} 20 H${arrowX + 6.5} V24.7" fill="none" stroke="${t.accent}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g shape-rendering="crispEdges">
+    <path d="${textGeo.path}" fill="${t.fg}"/>
+    <path d="${arrowGeo.path}" fill="${t.accent}"/>
+  </g>
 </svg>
 `;
 }
 
 /**
- * Crisp 5x7 Pixel-Art Bitmap Font for "TIP MY WORK" + Modern Pixel-Blocked Patreon Mark
+ * Crisp 5x7 Pixel-Art Bitmap Font (Full A-Z + &) + Pixel NE Arrow + Modern Pixel-Blocked Patreon Mark
  */
 const PIXEL_FONT = {
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
   I: ["111", "010", "010", "010", "010", "010", "111"],
-  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
-  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
-  W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  J: ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
   K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+  X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+  "&": ["01100", "10010", "10100", "01000", "10101", "10010", "01101"],
   " ": ["000", "000", "000", "000", "000", "000", "000"],
 };
+
+// Crisp 5x5 diagonal pixel arrow (↗)
+const PIXEL_ARROW_NE = [
+  "01111",
+  "00011",
+  "00101",
+  "01001",
+  "10000",
+];
 
 // Pixel-blocked modern Patreon silhouette (11x11 crisp pixel grid)
 const PATREON_PIXEL_GRID = [
