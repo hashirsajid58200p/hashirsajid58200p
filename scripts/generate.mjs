@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
- * Custom Retro OS Window GitHub Profile Generator for Hashir Sajid (@hashirsajid58200p)
+ * Clean Editorial GitHub Profile Generator for Hashir Sajid (@hashirsajid58200p) — v5
  * - Zero external dependencies (Node.js >= 18)
- * - Uses real project logos, real Portfolio <HS/> brand mark, Iconify vector icons, and live Orbit Buddy sprite
- * - Fetches live GitHub, NPM, and GRUB Theme download stats with cached fallback (data/stats.json)
+ * - Pure Portfolio Palette: Dark (#0a0a0b / #101012) & Light (#fafaf9 / #ffffff) + Signature Orange (#e86a33)
+ * - Keeps v3's ultra-clean zero-slop restraint while making every structural & visual element unmistakably Hashir's:
+ *   1. Hero with <HS/> header + 5px Bayer-dithered Orange Orbital Eclipse banner + roaming Orbit Buddy + 3-row architectural ledger
+ *   2. Stacked full-width `projects` (2x2) and `experience & open source` (2x2) clean card blocks (all 8 real logos)
+ *   3. Asymmetric footer: wide orange portfolio anchor + 5 sleek mono links
  */
 
 import fs from "node:fs";
@@ -22,50 +25,49 @@ const README_PATH = path.join(ROOT, "README.md");
 
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
 
-// Exact Portfolio-Website OKLCH -> sRGB Hex palettes
 const THEMES = {
   dark: {
     name: "dark",
-    bg: "#0a0a0a",
-    surface: "#111111",
-    surfaceAlt: "#161616",
-    tileBg: "#141414",
-    border: "#2e2e2e",
-    borderSubtle: "#1f1f1f",
-    fg: "#f8f8f8",
-    muted: "#9a9a9a",
-    dim: "#6b6b6b",
-    accent: "#e75c3a",
+    bg: "#0a0a0b",
+    card: "#101012",
+    bannerBg: "#070708",
+    iconBg: "#17171a",
+    border: "#232327",
+    hairline: "#1d1d21",
+    fg: "#f4f4f5",
+    fgSoft: "#d4d4d8",
+    muted: "#94949c",
+    dim: "#686870",
+    accent: "#e86a33",
     accentFg: "#ffffff",
-    titleBg: "#131313",
-    headerBg: "#141414",
-    dotBase: "#ffffff",
-    brandLogo: "logos/brand-dark.png",
+    // Bayer eclipse shades (shadow -> blazing rim)
+    eclipse: ["#1b0c06", "#3d1709", "#72290e", "#b54216", "#e86a33", "#ff9d70", "#ffd6c2"],
+    coreColor: "#070708",
   },
   light: {
     name: "light",
-    bg: "#fcfcfb",
-    surface: "#f4f4f2",
-    surfaceAlt: "#ebebea",
-    tileBg: "#f0f0ee",
-    border: "#cfcfcc",
-    borderSubtle: "#e2e2de",
-    fg: "#0d0d0d",
-    muted: "#4a4a4a",
-    dim: "#757575",
-    accent: "#e75c3a",
-    accentFg: "#fcfcfb",
-    titleBg: "#f2f2f0",
-    headerBg: "#f2f2f0",
-    dotBase: "#181818",
-    brandLogo: "logos/brand-light.png",
+    bg: "#fafaf9",
+    card: "#ffffff",
+    bannerBg: "#f6f3ef",
+    iconBg: "#f2f1ed",
+    border: "#e2e1dc",
+    hairline: "#e8e7e2",
+    fg: "#111113",
+    fgSoft: "#27272a",
+    muted: "#52525b",
+    dim: "#6e6e77",
+    accent: "#e86a33",
+    accentFg: "#ffffff",
+    // Warm risograph terracotta/apricot Bayer shades
+    eclipse: ["#f6eae2", "#f4d2bf", "#f1af8d", "#ed8b5c", "#e86a33", "#c94c1a", "#8f2f0a"],
+    coreColor: "#faf7f4",
   },
 };
 
 const FONT_SANS =
-  "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+  "'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 const FONT_MONO =
-  "'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace";
+  "'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace";
 
 let uidCounter = 0;
 function nextUid() {
@@ -81,6 +83,12 @@ function esc(str) {
     .replaceAll("'", "&#39;");
 }
 
+function fmtCompact(n) {
+  const num = Number(n || 0);
+  if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(num);
+}
+
 function fmtNum(n) {
   return new Intl.NumberFormat("en-US").format(Number(n || 0));
 }
@@ -91,21 +99,15 @@ function shortHash(content) {
 
 function pngDataUri(relPath) {
   const full = path.join(ASSETS_DIR, relPath);
-  const b64 = fs.readFileSync(full).toString("base64");
-  return `data:image/png;base64,${b64}`;
+  return `data:image/png;base64,${fs.readFileSync(full).toString("base64")}`;
 }
 
-/**
- * Inlines a local SVG asset inside a nested <svg>, safely scoping internal IDs
- * and adapting monochrome currentColor/dark fills for the active theme.
- */
-function inlineSvg(relPath, x, y, w, h, { color = null, darkFix = false } = {}) {
+function inlineSvg(relPath, x, y, w, h, { color = null } = {}) {
   const full = path.join(ASSETS_DIR, relPath);
-  let raw = fs.readFileSync(full, "utf8");
+  const raw = fs.readFileSync(full, "utf8");
   const vbMatch = raw.match(/viewBox="([^"]+)"/i);
   const viewBox = vbMatch ? vbMatch[1] : "0 0 24 24";
 
-  // Extract inner content between <svg ...> and </svg>
   let inner = raw
     .replace(/^[\s\S]*?<svg[^>]*>/i, "")
     .replace(/<\/svg>\s*$/i, "")
@@ -113,7 +115,6 @@ function inlineSvg(relPath, x, y, w, h, { color = null, darkFix = false } = {}) 
     .replace(/<metadata>[\s\S]*?<\/metadata>/gi, "")
     .trim();
 
-  // Scope internal IDs so multiple icons in one SVG never collide
   const uid = nextUid();
   const ids = [...inner.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
   for (const oldId of new Set(ids)) {
@@ -123,21 +124,12 @@ function inlineSvg(relPath, x, y, w, h, { color = null, darkFix = false } = {}) 
       .replaceAll(`url(#${oldId})`, `url(#${newId})`)
       .replaceAll(`href="#${oldId}"`, `href="#${newId}"`);
   }
-
-  if (color) {
-    inner = inner.replaceAll("currentColor", color);
-  }
-  if (darkFix) {
-    inner = inner
-      .replaceAll('fill="#252f3e"', `fill="${color || "#f8f8f8"}"`)
-      .replaceAll('fill="#232f3e"', `fill="${color || "#f8f8f8"}"`)
-      .replaceAll('fill="#000"', `fill="${color || "#f8f8f8"}"`)
-      .replaceAll('fill="#000000"', `fill="${color || "#f8f8f8"}"`);
-  }
-
+  if (color) inner = inner.replaceAll("currentColor", color);
   const rootTagMatch = raw.match(/<svg[^>]*>/i);
   const rootHasFillNone = rootTagMatch ? /fill="none"/i.test(rootTagMatch[0]) : false;
-  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${viewBox}" fill="${rootHasFillNone ? "none" : "#000000"}">${inner}</svg>`;
+  const rootHasCurrentColor = rootTagMatch ? /fill="currentColor"/i.test(rootTagMatch[0]) : false;
+  const fillAttr = rootHasFillNone ? "none" : rootHasCurrentColor && color ? color : "#000000";
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${viewBox}" fill="${fillAttr}">${inner}</svg>`;
 }
 
 function loadCachedStats() {
@@ -149,9 +141,9 @@ function loadCachedStats() {
     }
   }
   return {
-    contributions: 3446,
+    contributions: 3557,
     totalStars: 130,
-    npmDownloads: 4967,
+    npmDownloads: 5071,
     grubDownloads: 5515,
     updatedAt: new Date().toISOString(),
   };
@@ -159,10 +151,10 @@ function loadCachedStats() {
 
 async function fetchLiveStats() {
   const cached = loadCachedStats();
+  if (process.argv.includes("--offline")) return cached;
   const next = { ...cached };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
 
-  // 1. GitHub GraphQL (Contributions + Total Stars)
   if (token) {
     try {
       const query = `
@@ -202,7 +194,6 @@ async function fetchLiveStats() {
     }
   }
 
-  // 2. NPM Downloads (aptus-ai-chatbot-widget)
   if (config.npmPackage) {
     try {
       const res = await fetch(
@@ -218,7 +209,6 @@ async function fetchLiveStats() {
     }
   }
 
-  // 3. GRUB Theme Downloads (live badge JSON from grub-themes stats branch)
   if (config.grubDownloadsUrl) {
     try {
       const res = await fetch(config.grubDownloadsUrl, {
@@ -237,419 +227,380 @@ async function fetchLiveStats() {
   next.updatedAt = new Date().toISOString();
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(STATS_PATH, JSON.stringify(next, null, 2) + "\n", "utf8");
-  console.log(
-    `[stats] contributions=${next.contributions} stars=${next.totalStars} npm=${next.npmDownloads} grub=${next.grubDownloads}`
-  );
   return next;
 }
 
 /**
- * Portfolio dotted particle wave background motif (minimal, zero text clutter)
+ * Full-width edge-to-edge 5px Bayer 4x4 Pixel-Dithered Orange Solar Eclipse + Orbital Horizon
+ * Unmistakably Hashir's Orbit & Eclipse visual language — zero resemblance to a diagonal ribbon
  */
-function buildParticleWave(t, ox, oy, w, h) {
-  const cols = 26;
-  const rows = 10;
-  const dots = [];
+function buildPixelEclipseBanner(t, ox, oy, w, h) {
+  const cell = 5;
+  const cols = Math.ceil(w / cell);
+  const rows = Math.ceil(h / cell);
+  const bayer = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+
+  const bucketsBase = t.eclipse.map(() => []);
+  const bucketsPulse = t.eclipse.map(() => []);
+
+  // Eclipse center in pixel space (centered-right rising over the horizon)
+  const cx = w * 0.50;
+  const cy = h * 0.56;
+  const ringR = 54;
+
+  // Deterministic quiet starfield seeds
+  const isStar = (c, r) => {
+    const hash = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+    return hash - Math.floor(hash) > 0.986;
+  };
+
   for (let r = 0; r < rows; r++) {
-    const v = r / (rows - 1);
+    const py = (r + 0.5) * cell;
     for (let c = 0; c < cols; c++) {
-      const u = c / (cols - 1);
-      const wave1 = Math.sin(u * Math.PI * 2.3 + v * 2.1) * 14;
-      const wave2 = Math.cos(u * Math.PI * 1.4 - v * 2.8) * 9;
-      const x = ox + 12 + u * (w - 24) + (v - 0.5) * 10;
-      const y = oy + 24 + v * (h - 48) + (wave1 + wave2) * 0.55;
-      const ridge = (wave1 + wave2 + 23) / 46;
-      const isAccent = ridge > 0.74 && (c + r) % 3 === 0;
-      const radius = (0.85 + ridge * 1.15).toFixed(2);
-      const opacity = (0.14 + ridge * 0.65).toFixed(2);
-      dots.push(
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${isAccent ? t.accent : t.dotBase}" opacity="${opacity}"/>`
-      );
+      const px = (c + 0.5) * cell;
+      const dx = px - cx;
+      const dy = py - cy;
+      const dist = Math.hypot(dx, dy);
+
+      // 1. Blazing circular eclipse corona ring (razor-crisp inner shadow edge, soft outer bloom)
+      let corona = 0;
+      if (dist >= ringR - 2) {
+        const outerDist = dist - ringR;
+        corona = Math.exp(-outerDist / 19) * 0.92 + Math.exp(-(outerDist * outerDist) / 28) * 0.62;
+      } else {
+        // Inner dark planetary disc with tiny edge bleed only right on the rim
+        const innerDist = ringR - dist;
+        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.36;
+      }
+
+      // 2. Sweeping horizontal equatorial orbital flare cutting edge-to-edge across the eclipse
+      const eqY = cy + Math.sin((px / w - 0.5) * Math.PI * 1.1) * 6;
+      const eqDist = Math.abs(py - eqY);
+      const horizReach = Math.exp(-Math.abs(dx) / 275);
+      const flareWidth = 4.2 + horizReach * 11;
+      let flare = Math.exp(-(eqDist * eqDist) / (flareWidth * flareWidth)) * (0.28 + horizReach * 0.88);
+
+      // Let the dark eclipse disc slightly occlude the center of the flare while keeping the blazing rim intact
+      if (dist < ringR - 3) {
+        flare *= 0.14;
+      }
+
+      // 3. Subtle secondary tilted orbital arc (thin delicate ring sweep)
+      const tiltX = dx * 0.98 + dy * 0.19;
+      const tiltY = -dx * 0.19 + dy * 0.98;
+      const ellipDist = Math.abs(Math.hypot(tiltX / 2.9, tiltY / 0.42) - 96);
+      let orbitArc = Math.exp(-(ellipDist * ellipDist) / 42) * 0.52;
+      if (dist < ringR - 3 && py < cy) orbitArc *= 0.08; // passes behind top of planet, in front of bottom!
+
+      // 4. Subtle quiet background stars in outer dark space
+      const starBoost = dist > ringR + 28 && eqDist > 26 && isStar(c, r) ? 0.34 : 0;
+
+      const intensity = Math.min(1, Math.max(0, corona + flare + orbitArc + starBoost));
+      if (intensity < 0.055) continue;
+
+      const levels = t.eclipse.length;
+      const scaled = intensity * (levels - 1);
+      const lo = Math.floor(scaled);
+      const frac = scaled - lo;
+      const threshold = (bayer[r & 3][c & 3] + 0.5) / 16;
+      const idx = Math.min(levels - 1, lo + (frac > threshold ? 1 : 0));
+
+      const x = ox + c * cell;
+      const y = oy + r * cell;
+      const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
+
+      if (idx >= levels - 2) {
+        bucketsPulse[idx].push(cmd);
+      } else {
+        bucketsBase[idx].push(cmd);
+      }
     }
   }
-  return dots.join("\n    ");
+
+  const basePaths = bucketsBase
+    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
+    .filter(Boolean)
+    .join("\n    ");
+
+  const pulsePaths = bucketsPulse
+    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
+    .filter(Boolean)
+    .join("\n    ");
+
+  return `
+  <g shape-rendering="crispEdges">
+    ${basePaths}
+  </g>
+  <g class="eclipse-pulse" shape-rendering="crispEdges">
+    ${pulsePaths}
+  </g>`;
 }
 
 /**
- * 1. Hero + 4 Live Stats + Categorized Tech Stack (Iconify Icons) + Floating Live Orbit Buddy
+ * 1. Architectural Hero Card (860 x 404)
+ * - Clean 42px top bar: <HS/> mark + hashirsajid58200p on left, quiet cycling status on right
+ * - Edge-to-edge 5px Bayer-dithered Orange Solar Eclipse & Orbital Horizon + roaming Orbit Buddy
+ * - Bottom split: Hashir Sajid + calm bio on left | Clean 3-row architectural hairline ledger on right
  */
 function renderHeroSvg(t, stats) {
   const W = 860;
-  const stackHeaderY = 279;
-  const stackStartY = 324;
-  const rowStep = 38;
-  const H = stackStartY + config.techStack.length * rowStep + 10;
+  const H = 404;
+  const topBarH = 42;
+  const bannerY = topBarH;
+  const bannerH = 158;
+  const bodyY = bannerY + bannerH; // 200
+  const bodyH = H - bodyY;         // 204
+  const splitX = 486;
 
-  const orbitUri = pngDataUri("orbit/orbit-strip.png");
-  const waveDots = buildParticleWave(t, 560, 52, 274, 134);
+  const orbitStripUri = pngDataUri("orbit/orbit-strip.png");
+  const totalDownloads = (stats.npmDownloads || 0) + (stats.grubDownloads || 0);
+  const eclipseMarkup = buildPixelEclipseBanner(t, 0, bannerY, W, bannerH);
 
-  // 4 Exact Stats: Total Contributions, GitHub Stars, NPM Downloads, GRUB Downloads
-  const statsY = 200;
-  const metrics = [
-    { label: "TOTAL CONTRIBUTIONS", value: fmtNum(stats.contributions), accent: true },
-    { label: "GITHUB STARS", value: fmtNum(stats.totalStars), accent: false },
-    { label: "NPM DOWNLOADS", value: fmtNum(stats.npmDownloads), accent: false },
-    { label: "GRUB DOWNLOADS", value: fmtNum(stats.grubDownloads), accent: false },
+  // Orbit Buddy sprite geometry (12 frames: 864x72 -> scaled 64px)
+  const sprSize = 64;
+  const sprSheetW = sprSize * 12;
+  const sprY = bannerY + bannerH - sprSize - 8;
+
+  // 3 clean horizontal ledger rows on the right
+  const rowH = bodyH / 3; // 68px each
+  const ledgerRows = [
+    { label: "contributions", sub: "last 12 months", value: fmtNum(stats.contributions), accent: true },
+    { label: "oss & npm", sub: "total downloads", value: fmtCompact(totalDownloads), accent: false },
+    { label: "github stars", sub: "3+ yrs shipping", value: `${stats.totalStars}+`, accent: false },
   ];
 
-  const colW = (W - 56) / 4;
-  const metricsSvg = metrics
-    .map((m, idx) => {
-      const x = 28 + idx * colW;
-      const divider =
-        idx > 0
-          ? `<line x1="${x - 12}" y1="${statsY + 14}" x2="${x - 12}" y2="${statsY + 62}" stroke="${t.borderSubtle}" stroke-width="1"/>`
+  const ledgerMarkup = ledgerRows
+    .map((row, i) => {
+      const ry = Math.round(bodyY + i * rowH);
+      const line =
+        i > 0
+          ? `<line x1="${splitX}" y1="${ry}" x2="${W}" y2="${ry}" stroke="${t.hairline}" stroke-width="1"/>`
           : "";
       return `
-    ${divider}
-    <text x="${x}" y="${statsY + 26}" font-family="${FONT_MONO}" font-size="10" font-weight="600" letter-spacing="0.8" fill="${t.muted}">${esc(m.label)}</text>
-    <text x="${x}" y="${statsY + 57}" font-family="${FONT_SANS}" font-size="25" font-weight="800" letter-spacing="-0.6" fill="${m.accent ? t.accent : t.fg}">${esc(m.value)}</text>`;
-    })
-    .join("");
-
-  // Categorized Tech Stack with real Iconify icons
-  const tileW = 109;
-  const tileH = 30;
-  const gapX = 8;
-  const tilesStartX = 136;
-
-  const techRowsSvg = config.techStack
-    .map((group, rIdx) => {
-      const ry = stackStartY + rIdx * rowStep;
-      const rowSep =
-        rIdx > 0
-          ? `<line x1="24" y1="${ry - 4}" x2="${W - 24}" y2="${ry - 4}" stroke="${t.borderSubtle}" stroke-width="1" opacity="0.55"/>`
-          : "";
-      const tiles = group.items
-        .map((item, cIdx) => {
-          const tx = tilesStartX + cIdx * (tileW + gapX);
-          const iconSvg = inlineSvg(`icons/${item.icon}.svg`, tx + 9, ry + 7, 16, 16, {
-            color: t.fg,
-            darkFix: t.name === "dark" && item.icon === "aws",
-          });
-          const fontSize = item.name.length >= 11 ? "9.8" : "10.6";
-          return `
-      <rect x="${tx}" y="${ry}" width="${tileW}" height="${tileH}" rx="5" fill="${t.tileBg}" stroke="${t.border}" stroke-width="1"/>
-      ${iconSvg}
-      <text x="${tx + 30}" y="${ry + 19}" font-family="${FONT_MONO}" font-size="${fontSize}" font-weight="500" fill="${t.fg}">${esc(item.name)}</text>`;
-        })
-        .join("");
-
-      return `
-    ${rowSep}
-    <text x="24" y="${ry + 19}" font-family="${FONT_MONO}" font-size="10.2" font-weight="700" letter-spacing="1" fill="${t.muted}">${esc(group.category)}</text>
-    ${tiles}`;
+    ${line}
+    <text x="${splitX + 26}" y="${ry + 31}" font-family="${FONT_MONO}" font-size="10.5" font-weight="500" letter-spacing="0.8" fill="${t.fgSoft}">${esc(row.label.toUpperCase())}</text>
+    <text x="${splitX + 26}" y="${ry + 49}" font-family="${FONT_SANS}" font-size="11.5" font-weight="400" fill="${t.dim}">${esc(row.sub)}</text>
+    <text x="${W - 26}" y="${ry + 42}" text-anchor="end" font-family="${FONT_SANS}" font-size="25" font-weight="700" letter-spacing="-0.6" fill="${row.accent ? t.accent : t.fg}">${esc(row.value)}</text>`;
     })
     .join("");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <style>
-    @keyframes blink {
-      0%, 49% { opacity: 1; }
-      50%, 100% { opacity: 0; }
-    }
-    /* Floating Orbit Buddy roaming directly over the profile window (no dead space!) */
-    @keyframes orbitRoam {
-      0%   { transform: translate(764px, 148px); }
-      14%  { transform: translate(764px, 148px); }
-      50%  { transform: translate(310px, 148px); }
-      64%  { transform: translate(310px, 148px); }
-      100% { transform: translate(764px, 148px); }
-    }
-    @keyframes orbitBob {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-2.5px); }
-    }
-    @keyframes orbitSprite {
-      /* Wave on right (0% -> 14%) */
-      0%, 3.5%       { transform: translateX(0px); }
-      3.51%, 7%      { transform: translateX(-72px); }
-      7.01%, 10.5%   { transform: translateX(-144px); }
-      10.51%, 14%    { transform: translateX(-216px); }
-      /* Run left (14% -> 50%) */
-      14.01%, 16.25% { transform: translateX(-288px); }
-      16.26%, 18.5%  { transform: translateX(-360px); }
-      18.51%, 20.75% { transform: translateX(-432px); }
-      20.76%, 23%    { transform: translateX(-504px); }
-      23.01%, 25.25% { transform: translateX(-288px); }
-      25.26%, 27.5%  { transform: translateX(-360px); }
-      27.51%, 29.75% { transform: translateX(-432px); }
-      29.76%, 32%    { transform: translateX(-504px); }
-      32.01%, 34.25% { transform: translateX(-288px); }
-      34.26%, 36.5%  { transform: translateX(-360px); }
-      36.51%, 38.75% { transform: translateX(-432px); }
-      38.76%, 41%    { transform: translateX(-504px); }
-      41.01%, 43.25% { transform: translateX(-288px); }
-      43.26%, 45.5%  { transform: translateX(-360px); }
-      45.51%, 47.75% { transform: translateX(-432px); }
-      47.76%, 50%    { transform: translateX(-504px); }
-      /* Wave on left (50% -> 64%) */
-      50.01%, 53.5%  { transform: translateX(0px); }
-      53.51%, 57%    { transform: translateX(-72px); }
-      57.01%, 60.5%  { transform: translateX(-144px); }
-      60.51%, 64%    { transform: translateX(-216px); }
-      /* Run right (64% -> 100%) */
-      64.01%, 66.25% { transform: translateX(-576px); }
-      66.26%, 68.5%  { transform: translateX(-648px); }
-      68.51%, 70.75% { transform: translateX(-720px); }
-      70.76%, 73%    { transform: translateX(-792px); }
-      73.01%, 75.25% { transform: translateX(-576px); }
-      75.26%, 77.5%  { transform: translateX(-648px); }
-      77.51%, 79.75% { transform: translateX(-720px); }
-      79.76%, 82%    { transform: translateX(-792px); }
-      82.01%, 84.25% { transform: translateX(-576px); }
-      84.26%, 86.5%  { transform: translateX(-648px); }
-      86.51%, 88.75% { transform: translateX(-720px); }
-      88.76%, 91%    { transform: translateX(-792px); }
-      91.01%, 93.25% { transform: translateX(-576px); }
-      93.26%, 95.5%  { transform: translateX(-648px); }
-      95.51%, 97.75% { transform: translateX(-720px); }
-      97.76%, 100%   { transform: translateX(-792px); }
-    }
-    .cursor-blink { animation: blink 1.1s steps(1, end) infinite; }
-    .orbit-roam   { animation: orbitRoam 18s linear infinite; }
-    .orbit-bob    { animation: orbitBob 1.1s ease-in-out infinite; }
-    .orbit-frames { animation: orbitSprite 18s steps(1, end) infinite; }
-  </style>
-
   <defs>
-    <clipPath id="winHead-${t.name}">
-      <path d="M1.5 6.5 Q1.5 1.5 6.5 1.5 L${W - 6.5} 1.5 Q${W - 1.5} 1.5 ${W - 1.5} 6.5 L${W - 1.5} 38 L1.5 38 Z"/>
+    <clipPath id="hero-clip">
+      <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14"/>
     </clipPath>
-    <clipPath id="waveClip-${t.name}">
-      <rect x="560" y="52" width="274" height="134" rx="5"/>
+    <clipPath id="banner-clip">
+      <rect x="0" y="${bannerY}" width="${W}" height="${bannerH}"/>
     </clipPath>
+    <clipPath id="orbit-frame">
+      <rect x="0" y="0" width="${sprSize}" height="${sprSize}"/>
+    </clipPath>
+    <style>
+      .eclipse-pulse {
+        animation: coronaBreath 5.2s ease-in-out infinite;
+      }
+      @keyframes coronaBreath {
+        0%, 100% { opacity: 0.80; }
+        50%      { opacity: 1; }
+      }
+
+      .status-1 { animation: st1 9s steps(1, end) infinite; }
+      .status-2 { animation: st2 9s steps(1, end) infinite; }
+      .status-3 { animation: st3 9s steps(1, end) infinite; }
+      @keyframes st1 { 0%, 33.2% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+      @keyframes st2 { 0%, 33.2% { opacity: 0; } 33.3%, 66.5% { opacity: 1; } 66.6%, 100% { opacity: 0; } }
+      @keyframes st3 { 0%, 66.5% { opacity: 0; } 66.6%, 99.9% { opacity: 1; } 100% { opacity: 0; } }
+
+      /* Orbit Buddy patrolling along the orbital horizon */
+      .orbit-roam {
+        animation: orbitPatrol 16s ease-in-out infinite;
+      }
+      @keyframes orbitPatrol {
+        0%, 24%   { transform: translate(732px, ${sprY}px); }
+        46%, 68%  { transform: translate(588px, ${sprY - 4}px); }
+        90%, 100% { transform: translate(732px, ${sprY}px); }
+      }
+      .orbit-bob {
+        animation: orbitFloat 2.8s ease-in-out infinite;
+      }
+      @keyframes orbitFloat {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-4px); }
+      }
+      .orbit-sprite {
+        animation: orbitFrames 16s steps(1, end) infinite;
+      }
+      @keyframes orbitFrames {
+        /* Wave at right horizon */
+        0%   { transform: translateX(0px); }
+        4%   { transform: translateX(-${sprSize * 1}px); }
+        8%   { transform: translateX(-${sprSize * 2}px); }
+        12%  { transform: translateX(-${sprSize * 3}px); }
+        16%  { transform: translateX(-${sprSize * 2}px); }
+        20%  { transform: translateX(-${sprSize * 1}px); }
+        23%  { transform: translateX(0px); }
+        /* Glide left toward eclipse rim */
+        24%  { transform: translateX(-${sprSize * 4}px); }
+        29%  { transform: translateX(-${sprSize * 5}px); }
+        34%  { transform: translateX(-${sprSize * 6}px); }
+        39%  { transform: translateX(-${sprSize * 7}px); }
+        43%  { transform: translateX(-${sprSize * 4}px); }
+        /* Wave beside eclipse */
+        46%  { transform: translateX(0px); }
+        51%  { transform: translateX(-${sprSize * 1}px); }
+        56%  { transform: translateX(-${sprSize * 2}px); }
+        61%  { transform: translateX(-${sprSize * 3}px); }
+        65%  { transform: translateX(-${sprSize * 1}px); }
+        /* Glide back right */
+        68%  { transform: translateX(-${sprSize * 8}px); }
+        73%  { transform: translateX(-${sprSize * 9}px); }
+        78%  { transform: translateX(-${sprSize * 10}px); }
+        83%  { transform: translateX(-${sprSize * 11}px); }
+        88%  { transform: translateX(-${sprSize * 8}px); }
+        90%, 100% { transform: translateX(0px); }
+      }
+    </style>
   </defs>
 
-  <!-- Outer Window Frame -->
-  <rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="6" fill="${t.bg}" stroke="${t.border}" stroke-width="1.5"/>
+  <g clip-path="url(#hero-clip)">
+    <!-- Base Surface -->
+    <rect x="0" y="0" width="${W}" height="${H}" fill="${t.card}"/>
 
-  <!-- Retro OS Title Bar (Clean hashir.exe on left, window controls on right) -->
-  <g clip-path="url(#winHead-${t.name})">
-    <rect x="1" y="1" width="${W - 2}" height="37" fill="${t.titleBg}"/>
-    <rect x="16" y="12" width="14" height="14" rx="2" fill="${t.accent}"/>
-    <path d="M20.5 16 L26 19 L20.5 22 Z" fill="${t.accentFg}"/>
-    <text x="38" y="23.5" font-family="${FONT_MONO}" font-size="12.5" font-weight="700" fill="${t.fg}">${esc(config.windowTitle)}</text>
-    <rect x="120" y="13.5" width="6" height="11" fill="${t.accent}" class="cursor-blink"/>
-    <!-- Classic OS Window Controls -->
-    <line x1="786" y1="21" x2="796" y2="21" stroke="${t.muted}" stroke-width="1.6"/>
-    <rect x="807" y="15" width="10" height="9" fill="none" stroke="${t.muted}" stroke-width="1.5"/>
-    <path d="M829 15 L838 24 M838 15 L829 24" stroke="${t.accent}" stroke-width="1.8" stroke-linecap="round"/>
-  </g>
-  <line x1="1" y1="38" x2="${W - 1}" y2="38" stroke="${t.border}" stroke-width="1"/>
+    <!-- Top Header Strip -->
+    <text x="24" y="26" font-family="${FONT_MONO}" font-size="14" font-weight="700" letter-spacing="-0.3" fill="${t.fg}">&lt;HS<tspan fill="${t.accent}">/&gt;</tspan></text>
 
-  <!-- Hero Identity (Left) -->
-  <text x="28" y="80" font-family="${FONT_MONO}" font-size="12" font-weight="500" fill="${t.muted}">${esc(config.handle)}</text>
-
-  <text x="26" y="130" font-family="${FONT_SANS}" font-size="44" font-weight="900" letter-spacing="-1.5" fill="${t.fg}">${esc(config.firstName)} <tspan fill="${t.accent}">${esc(config.lastName)}</tspan></text>
-
-  <text x="28" y="162" font-family="${FONT_MONO}" font-size="16" font-weight="600" fill="${t.fg}">${esc(config.role)}</text>
-
-  <!-- Hero Right: Subtle Portfolio Dotted Particle Wave -->
-  <rect x="560" y="52" width="274" height="134" rx="5" fill="${t.surface}" stroke="${t.borderSubtle}" stroke-width="1"/>
-  <g clip-path="url(#waveClip-${t.name})">
-    ${waveDots}
-  </g>
-
-  <!-- Divider -> 4 Live Stats -->
-  <line x1="1" y1="${statsY}" x2="${W - 1}" y2="${statsY}" stroke="${t.border}" stroke-width="1"/>
-  <rect x="1.5" y="${statsY + 0.5}" width="${W - 3}" height="78" fill="${t.surface}"/>
-  ${metricsSvg}
-
-  <!-- Divider -> Categorized Tech Stack -->
-  <line x1="1" y1="${stackHeaderY}" x2="${W - 1}" y2="${stackHeaderY}" stroke="${t.border}" stroke-width="1"/>
-  <rect x="1.5" y="${stackHeaderY + 0.5}" width="${W - 3}" height="32" fill="${t.headerBg}"/>
-  <text x="24" y="${stackHeaderY + 20.5}" font-family="${FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="${t.fg}">TECH STACK</text>
-  <line x1="1" y1="${stackHeaderY + 33}" x2="${W - 1}" y2="${stackHeaderY + 33}" stroke="${t.border}" stroke-width="1"/>
-
-  <!-- Categorized Tech Stack Rows -->
-  ${techRowsSvg}
-
-  <!-- Live Orbit Buddy Overlay (floats directly over window, zero extra blank space) -->
-  <g class="orbit-roam">
-    <g class="orbit-bob">
-      <ellipse cx="26" cy="51" rx="15" ry="3" fill="#000000" opacity="0.55"/>
-      <svg x="0" y="0" width="52" height="52" viewBox="0 0 72 72" overflow="hidden">
-        <image href="${orbitUri}" x="0" y="0" width="864" height="72" class="orbit-frames"/>
-      </svg>
+    <!-- Quiet Right Status (crisp >_ prompt icon matching portfolio hero + cycling verb) -->
+    <g transform="translate(740, 16)">
+      <path d="M0.5 1 L4.8 5.2 L0.5 9.4 M6.2 9.4 H11.2" fill="none" stroke="${t.accent}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
+    <g font-family="${FONT_MONO}" font-size="11.5" font-weight="500" letter-spacing="1.4" fill="${t.fgSoft}">
+      <text class="status-1" x="760" y="25.5">BUILDING</text>
+      <text class="status-2" x="760" y="25.5">SHIPPING</text>
+      <text class="status-3" x="760" y="25.5">CRAFTING</text>
+    </g>
+
+    <!-- Hairline Above Eclipse Banner -->
+    <line x1="0" y1="${bannerY}" x2="${W}" y2="${bannerY}" stroke="${t.hairline}" stroke-width="1"/>
+
+    <!-- Edge-to-Edge Bayer Pixel-Dithered Solar Eclipse & Orbital Horizon -->
+    <rect x="0" y="${bannerY}" width="${W}" height="${bannerH}" fill="${t.bannerBg}"/>
+    <g clip-path="url(#banner-clip)">
+      ${eclipseMarkup}
+      <!-- Orbit Buddy on the right horizon -->
+      <g class="orbit-roam">
+        <ellipse cx="${sprSize / 2}" cy="${sprSize - 3}" rx="16" ry="3.5" fill="#000000" opacity="${t.name === "dark" ? "0.52" : "0.18"}"/>
+        <g class="orbit-bob">
+          <g clip-path="url(#orbit-frame)">
+            <image class="orbit-sprite" href="${orbitStripUri}" x="0" y="0" width="${sprSheetW}" height="${sprSize}" preserveAspectRatio="none"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- Hairline Below Banner -->
+    <line x1="0" y1="${bodyY}" x2="${W}" y2="${bodyY}" stroke="${t.hairline}" stroke-width="1"/>
+
+    <!-- Left Identity Column -->
+    <text x="28" y="${bodyY + 62}" font-family="${FONT_SANS}" font-size="44" font-weight="700" letter-spacing="-1.6" fill="${t.fg}">Hashir <tspan fill="${t.accent}">Sajid</tspan></text>
+    <text x="28" y="${bodyY + 96}" font-family="${FONT_SANS}" font-size="14.5" font-weight="400" fill="${t.muted}">I build full-stack web apps, voice AI pipelines,</text>
+    <text x="28" y="${bodyY + 118}" font-family="${FONT_SANS}" font-size="14.5" font-weight="400" fill="${t.muted}">mobile tools, and open-source software.</text>
+
+    <text x="28" y="${bodyY + 168}" font-family="${FONT_MONO}" font-size="11.5" font-weight="400" fill="${t.dim}">full-stack &amp; ai engineer  ·  hashirsajid.vercel.app</text>
+
+    <!-- Vertical Hairline Divider -->
+    <line x1="${splitX}" y1="${bodyY}" x2="${splitX}" y2="${H}" stroke="${t.hairline}" stroke-width="1"/>
+
+    <!-- Right 3-Row Architectural Metric Ledger -->
+    ${ledgerMarkup}
   </g>
+
+  <!-- Crisp Outer Border -->
+  <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" stroke="${t.border}" stroke-width="1" fill="none"/>
 </svg>
 `;
 }
 
 /**
- * 2. Projects Section Header Bar
+ * 2. Full-Width Clean Section Header Bar (860 x 42) — Zero dots, zero filler buzzwords
  */
-function renderProjectsHeaderSvg(t) {
+function renderSectionBarSvg(t, title, rightHint = "") {
   const W = 860;
-  const H = 34;
+  const H = 42;
+  const hintMarkup = rightHint
+    ? `<text x="${W - 36}" y="25" text-anchor="end" font-family="${FONT_MONO}" font-size="11" font-weight="400" fill="${t.dim}">${esc(rightHint)}</text>`
+    : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="6" fill="${t.headerBg}" stroke="${t.border}" stroke-width="1.5"/>
-  <text x="16" y="21" font-family="${FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="${t.fg}">PROJECTS</text>
+  <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
+  <text x="18" y="25.5" font-family="${FONT_SANS}" font-size="13.5" font-weight="600" letter-spacing="-0.1" fill="${t.fg}">${esc(title)}</text>
+  ${hintMarkup}
+  <path d="M${W - 26} 25 L${W - 18} 17 M${W - 23.6} 17 H${W - 18} V22.6" fill="none" stroke="${t.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 }
 
 /**
- * 3. Individual Clickable Project Card with Real App Logo (3-up grid: 286 x 96)
+ * 3. Ultra-Clean Card (430 x 84) — Real Icon + Title + 1 crisp sentence + Orange arrow (Zero pill clutter)
  */
-function renderProjectCardSvg(t, project) {
-  const W = 286;
-  const H = 96;
-
-  const logoPath = t.name === "light" && project.logoLight ? project.logoLight : project.logo;
-  let logoMarkup = "";
-  if (logoPath.endsWith(".svg")) {
-    logoMarkup = inlineSvg(logoPath, 19, 19, 28, 28, {
-      color: t.fg,
-      darkFix: false,
-    });
-  } else {
-    const uri = pngDataUri(logoPath);
-    if (project.logoWide) {
-      logoMarkup = `<image href="${uri}" x="16" y="19" width="34" height="28" preserveAspectRatio="xMidYMid meet"/>`;
-    } else {
-      logoMarkup = `<image href="${uri}" x="19" y="19" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>`;
-    }
-  }
+function renderCardSvg(t, item) {
+  const W = 430;
+  const H = 84;
+  const logoPath = t.name === "light" && item.logoLight ? item.logoLight : item.logo;
+  const inner = logoPath.endsWith(".svg")
+    ? inlineSvg(logoPath, 24, 29, 26, 26, { color: t.fg })
+    : `<image href="${pngDataUri(logoPath)}" x="${item.logoWide ? 21 : 24}" y="29" width="${item.logoWide ? 32 : 26}" height="26" preserveAspectRatio="xMidYMid meet"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="1.25"/>
-  <!-- Real App Logo Slot -->
-  <rect x="14" y="14" width="38" height="38" rx="7" fill="${t.tileBg}" stroke="${t.borderSubtle}" stroke-width="1"/>
-  ${logoMarkup}
-  <!-- Name + Arrow -->
-  <text x="62" y="30" font-family="${FONT_SANS}" font-size="14" font-weight="700" fill="${t.fg}">${esc(project.name)}</text>
-  <text x="${W - 15}" y="30" text-anchor="end" font-family="${FONT_MONO}" font-size="13" font-weight="700" fill="${t.accent}">↗</text>
-  <!-- Concise Description -->
-  <text x="62" y="48" font-family="${FONT_SANS}" font-size="11.2" font-weight="400" fill="${t.muted}">${esc(project.desc)}</text>
-  <!-- Subtle Stack Line -->
-  <line x1="14" y1="62" x2="${W - 14}" y2="62" stroke="${t.borderSubtle}" stroke-width="1"/>
-  <text x="15" y="79" font-family="${FONT_MONO}" font-size="10.2" font-weight="500" fill="${t.dim}">${esc(project.stack)}</text>
+  <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="12" fill="${t.card}" stroke="${t.border}" stroke-width="1"/>
+  <rect x="16" y="21" width="42" height="42" rx="10" fill="${t.iconBg}" stroke="${t.border}" stroke-width="1"/>
+  ${inner}
+  <text x="72" y="38" font-family="${FONT_SANS}" font-size="15.5" font-weight="600" letter-spacing="-0.2" fill="${t.fg}">${esc(item.name)}</text>
+  <text x="72" y="58" font-family="${FONT_SANS}" font-size="12.5" font-weight="400" fill="${t.muted}">${esc(item.desc)}</text>
+  <path d="M402 35 L410 27 M404.4 27 H410 V32.6" fill="none" stroke="${t.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 }
 
 /**
- * 4. Linux Fastfetch Section
+ * 4. Clean Single-Row Mono Link Tile (6 balanced tiles summing to 860px)
  */
-function renderFastfetchSvg(t) {
-  const W = 860;
-  const H = 228;
-
-  const asciiLines = [
-    "            .-/+oossssoo+/-.            ",
-    "        `:+ssssssssssssssssss+:`        ",
-    "      -+ssssssssssssssssssyyssss+-      ",
-    "    .ossssssssssssssssssdMMMNysssso.    ",
-    "   /ssssssssssshdmmNNmmyNMMMMhssssss/   ",
-    "  +ssssssssshmydMMMMMMMNddddyssssssss+  ",
-    " /sssssssshNMMMyhhyyyyhmNMMMNhssssssss/ ",
-    ".ssssssssdMMMNhsssssssssshNMMMdssssssss.",
-    "+sssshhhyNMMNyssssssssssssyNMMMysssssss+",
-    "ossyNMMMNyMMhsssssssssssssshmmmhssssssso",
-    "+sssshhhyNMMNyssssssssssssyNMMMysssssss+",
-    ".ssssssssdMMMNhsssssssssshNMMMdssssssss.",
-    " /sssssssshNMMMyhhyyyyhdNMMMNhssssssss/ ",
-    "  +sssssssssdmydMMMMMMMMddddyssssssss+  ",
-    "   /ssssssssssshdmNNNNmyNMMMMhssssss/   ",
-    "    .ossssssssssssssssssdMMMNysssso.    ",
-    "      -+sssssssssssssssssyyyssss+-      ",
-    "        `:+ssssssssssssssssss+:`        ",
-    "            .-/+oossssoo+/-.            ",
-  ];
-
-  const asciiSvg = asciiLines
-    .map((line, i) => {
-      const spans = line
-        .replace(/([yhdmnMN]+)/g, `§§FG§§$1§§END§§`)
-        .split(/(§§FG§§.*?§§END§§)/g)
-        .filter(Boolean)
-        .map((chunk) => {
-          if (chunk.startsWith("§§FG§§")) {
-            return `<tspan fill="${t.fg}">${esc(chunk.slice(6, -7))}</tspan>`;
-          }
-          return esc(chunk);
-        })
-        .join("");
-      return `<text x="128" y="${56 + i * 8.4}" text-anchor="middle" font-family="${FONT_MONO}" font-size="7.5" xml:space="preserve" fill="${t.accent}">${spans}</text>`;
-    })
-    .join("\n  ");
-
-  const [userPart, hostPart] = config.fastfetch.userHost.split("@");
-  const rowsSvg = config.fastfetch.rows
-    .map((r, i) => {
-      const y = 85 + i * 19;
-      return `
-  <text x="272" y="${y}" font-family="${FONT_MONO}" font-size="12" font-weight="600" fill="${t.muted}">${esc(r.key)}</text>
-  <text x="374" y="${y}" font-family="${FONT_MONO}" font-size="12" font-weight="500" fill="${t.fg}">${esc(r.value)}</text>`;
-    })
-    .join("");
-
-  const swatches = ["#181818", "#e75c3a", "#f08a6b", "#9a9a9a", "#525252", "#c7c7c6", "#f8f8f8"];
-  const swatchSvg = swatches
-    .map(
-      (c, i) =>
-        `<rect x="${666 + i * 24}" y="196" width="18" height="10" rx="2" fill="${c}" stroke="${t.border}" stroke-width="0.6"/>`
-    )
-    .join("");
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <defs>
-    <clipPath id="ffHead-${t.name}">
-      <path d="M1.5 6.5 Q1.5 1.5 6.5 1.5 L${W - 6.5} 1.5 Q${W - 1.5} 1.5 ${W - 1.5} 6.5 L${W - 1.5} 32 L1.5 32 Z"/>
-    </clipPath>
-  </defs>
-
-  <rect x="0.75" y="0.75" width="${W - 1.5}" height="${H - 1.5}" rx="6" fill="${t.bg}" stroke="${t.border}" stroke-width="1.5"/>
-
-  <!-- Header Bar -->
-  <g clip-path="url(#ffHead-${t.name})">
-    <rect x="1" y="1" width="${W - 2}" height="31" fill="${t.headerBg}"/>
-    <text x="18" y="20.5" font-family="${FONT_MONO}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="${t.fg}">FASTFETCH</text>
-  </g>
-  <line x1="1" y1="32" x2="${W - 1}" y2="32" stroke="${t.border}" stroke-width="1"/>
-
-  <!-- Left ASCII Panel -->
-  <rect x="16" y="43" width="224" height="171" rx="5" fill="${t.surface}" stroke="${t.borderSubtle}" stroke-width="1"/>
-  ${asciiSvg}
-
-  <!-- Right Spec Sheet -->
-  <text x="272" y="59" font-family="${FONT_MONO}" font-size="14" font-weight="700" fill="${t.accent}">${esc(userPart)}<tspan fill="${t.dim}">@</tspan><tspan fill="${t.fg}">${esc(hostPart || "")}</tspan></text>
-  <line x1="272" y1="67" x2="520" y2="67" stroke="${t.border}" stroke-width="1"/>
-  ${rowsSvg}
-
-  <!-- Color Swatches -->
-  ${swatchSvg}
-</svg>
-`;
-}
-
-/**
- * 5. Bottom Link Button Card with Real Iconify Icon (2x3 grid: 286 x 46)
- */
-function renderLinkCardSvg(t, link) {
-  const W = 286;
+function renderFooterTileSvg(t, link, width) {
+  const W = width;
   const H = 46;
   const isPrimary = Boolean(link.primary);
-
-  const bg = isPrimary ? t.accent : t.surface;
+  const bg = isPrimary ? t.accent : t.card;
   const border = isPrimary ? t.accent : t.border;
   const fg = isPrimary ? t.accentFg : t.fg;
   const arrow = isPrimary ? t.accentFg : t.accent;
-  const iconColor = isPrimary ? t.accentFg : t.fg;
-
-  const iconSvg = inlineSvg(`icons/${link.icon}.svg`, 16, 15, 16, 16, {
-    color: iconColor,
-    darkFix: false,
-  });
+  const label = link.label.toUpperCase();
+  const textX = Math.round(W / 2 - 7);
+  const arrowX = Math.round(textX + label.length * 4.2 + 12);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
-  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="6" fill="${bg}" stroke="${border}" stroke-width="1.25"/>
-  ${iconSvg}
-  <text x="41" y="27.5" font-family="${FONT_SANS}" font-size="13.5" font-weight="700" fill="${fg}">${esc(link.label)}</text>
-  <text x="${W - 16}" y="27.5" text-anchor="end" font-family="${FONT_MONO}" font-size="13.5" font-weight="700" fill="${arrow}">↗</text>
+  <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${bg}" stroke="${border}" stroke-width="1"/>
+  <text x="${textX}" y="27.5" text-anchor="middle" font-family="${FONT_MONO}" font-size="11.5" font-weight="${isPrimary ? "700" : "500"}" letter-spacing="1.1" fill="${fg}">${esc(label)}</text>
+  <path d="M${arrowX} 26.5 L${arrowX + 6.5} 20 M${arrowX + 1.8} 20 H${arrowX + 6.5} V24.7" fill="none" stroke="${arrow}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+}
+
+/**
+ * 5. Full-Width Solid Accent Patreon Button (860 x 48) — Centered Iconify Patreon Mark + "Tip My Work"
+ */
+function renderPatreonBarSvg(t) {
+  const W = 860;
+  const H = 48;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
+  <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="${t.accent}" stroke="${t.accent}" stroke-width="1"/>
+  <!-- Centered Modern Iconify simple-icons:patreon + Tip My Work -->
+  <g transform="translate(373, 16) scale(0.66)">
+    <path d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482c-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46c3.765.047 4.326-4.804 6.068-7.141c1.24-1.662 2.836-2.132 4.801-2.618c3.376-.836 5.678-3.501 5.673-7.031" fill="${t.accentFg}"/>
+  </g>
+  <text x="398" y="29" font-family="${FONT_SANS}" font-size="14" font-weight="600" letter-spacing="0.2" fill="${t.accentFg}">Tip My Work</text>
 </svg>
 `;
 }
@@ -671,94 +622,174 @@ function mediaTag(baseName, widthAttr, alt, hashes, enabledThemes) {
   return `<picture><source media="(prefers-color-scheme: dark)" srcset="${darkSrc}"><source media="(prefers-color-scheme: light)" srcset="${lightSrc}"><img src="${darkSrc}" width="${widthAttr}" alt="${esc(alt)}"></picture>`;
 }
 
-function buildReadme(hashes, enabledThemes) {
-  const heroBlock = `<a href="${config.links[0].url}">${mediaTag("hero", "100%", `${config.firstName} ${config.lastName} — ${config.role}`, hashes, enabledThemes)}</a>`;
-  const projectsHeader = mediaTag("projects-header", "100%", "Projects", hashes, enabledThemes);
+function buildContent(stats) {
+  const npmLabel = fmtCompact(stats.npmDownloads);
+  const grubLabel = fmtCompact(stats.grubDownloads);
 
-  // 3x3 projects grid
-  const projectRows = [];
-  for (let i = 0; i < config.projects.length; i += 3) {
-    const row = config.projects
-      .slice(i, i + 3)
-      .map((p, offset) => {
-        const idx = i + offset + 1;
-        return `<a href="${p.url}">${mediaTag(`project-${idx}`, "33.333%", `${p.name}: ${p.desc}`, hashes, enabledThemes)}</a>`;
-      })
-      .join("");
-    projectRows.push(row);
-  }
-  const projectsGrid = projectRows.join("<br>");
+  const projects = [
+    {
+      name: "Infinity LLM",
+      desc: "Offline LLMs and local RAG running on device.",
+      logo: "logos/infinity-llm.png",
+      url: "https://github.com/hashirsajid58200p/infinity-llm",
+    },
+    {
+      name: "ArcDraw",
+      desc: "Real-time infinite canvas on Cloudflare Workers.",
+      logo: "logos/arcdraw.png",
+      url: "https://app.arcdraw.workers.dev",
+    },
+    {
+      name: "Aptus AI",
+      desc: `Multi-tenant AI chatbot & ${npmLabel}+ npm widget.`,
+      logo: "logos/aptus-favicon.png",
+      url: "https://aptus-ai.vercel.app",
+    },
+    {
+      name: "Stride",
+      desc: "Footwear e-commerce with RAG search & Stripe.",
+      logo: "logos/stride-dark.png",
+      logoLight: "logos/stride-light.png",
+      logoWide: true,
+      url: "https://stride-next.vercel.app",
+    },
+  ];
 
-  const fastfetchBlock = `<a href="https://github.com/${config.username}/grub-themes">${mediaTag("fastfetch", "100%", `Fastfetch — ${config.fastfetch.userHost}`, hashes, enabledThemes)}</a>`;
+  const experienceAndOss = [
+    {
+      name: "QuickStart AI",
+      desc: "Full-Stack AI Engineer · Chat & voice agents.",
+      logo: "logos/quickstart-ai.svg",
+      url: "https://quickstartai.site/",
+    },
+    {
+      name: "Edorax",
+      desc: "Voice AI pipelines and real-time audio streaming.",
+      logo: "logos/edorax.svg",
+      url: "https://www.edorax.com/",
+    },
+    {
+      name: "GRUB Themes",
+      desc: `11 Linux GRUB2 boot themes · ${grubLabel}+ downloads.`,
+      logo: "icons/grub-linux.svg",
+      url: "https://github.com/hashirsajid58200p/grub-themes",
+    },
+    {
+      name: "WebBroom",
+      desc: "Privacy-first extension blocking Shorts & clutter.",
+      logo: "logos/webbroom.png",
+      url: "https://github.com/hashirsajid58200p/WebBroom",
+    },
+  ];
 
-  // 2x3 links grid (exact 6 links)
-  const linkRows = [];
-  for (let i = 0; i < config.links.length; i += 3) {
-    const row = config.links
-      .slice(i, i + 3)
-      .map((l, offset) => {
-        const idx = i + offset + 1;
-        return `<a href="${l.url}">${mediaTag(`link-${idx}`, "33.333%", l.label, hashes, enabledThemes)}</a>`;
-      })
-      .join("");
-    linkRows.push(row);
-  }
-  const linksGrid = linkRows.join("<br>");
+  const footer = [
+    { label: "Website", url: "https://hashirsajid.vercel.app", width: 144 },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 143 },
+    { label: "X", url: "https://x.com/Hashir_Sajid_", width: 143 },
+    { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 143 },
+    { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 143 },
+    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 144 },
+  ];
 
-  return `<!-- Generated by scripts/generate.mjs from profile.config.json -->
-<div align="center">
+  const patreonUrl =
+    "https://patreon.com/HashirSajid?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink";
 
-${heroBlock}
+  return { projects, experienceAndOss, footer, patreonUrl };
+}
 
-${projectsHeader}<br>${projectsGrid}
+function buildReadme(hashes, content, enabledThemes) {
+  const heroImg = `<a href="https://hashirsajid.vercel.app">${mediaTag("hero", "860", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
 
-${fastfetchBlock}
+  const secProj = `<a href="https://hashirsajid.vercel.app/projects">${mediaTag("bar-projects", "860", "Projects", hashes, enabledThemes)}</a>`;
+  const projRow1 = [0, 1]
+    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "430", content.projects[i].name, hashes, enabledThemes)}</a>`)
+    .join("");
+  const projRow2 = [2, 3]
+    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "430", content.projects[i].name, hashes, enabledThemes)}</a>`)
+    .join("");
 
-${linksGrid}
+  const secExp = `<a href="https://hashirsajid.vercel.app/#experience">${mediaTag("bar-exp", "860", "Experience & Open Source", hashes, enabledThemes)}</a>`;
+  const expRow1 = [0, 1]
+    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "430", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
+    .join("");
+  const expRow2 = [2, 3]
+    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "430", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
+    .join("");
 
-</div>
+  const footRow = content.footer
+    .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, String(f.width), f.label, hashes, enabledThemes)}</a>`)
+    .join("");
+
+  const patreonRow = `<a href="${content.patreonUrl}">${mediaTag("patreon", "860", "Tip My Work on Patreon", hashes, enabledThemes)}</a>`;
+
+  return `<p align="center">
+  ${heroImg}
+</p>
+
+<p align="center">
+  ${secProj}<br/>
+  ${projRow1}<br/>
+  ${projRow2}
+</p>
+
+<p align="center">
+  ${secExp}<br/>
+  ${expRow1}<br/>
+  ${expRow2}
+</p>
+
+<p align="center">
+  ${footRow}<br/>
+  ${patreonRow}
+</p>
 `;
 }
 
 async function main() {
-  const themesArg = process.argv.find((a) => a.startsWith("--themes="));
-  const enabledNames = themesArg
-    ? themesArg.replace("--themes=", "").split(",").filter((n) => THEMES[n])
-    : ["dark", "light"];
-
-  // Clean previous generated SVGs so stale files don't linger
-  if (fs.existsSync(OUT_DIR)) {
-    for (const f of fs.readdirSync(OUT_DIR)) {
-      if (f.endsWith(".svg")) fs.unlinkSync(path.join(OUT_DIR, f));
-    }
-  } else {
-    fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  for (const existing of fs.readdirSync(OUT_DIR)) {
+    if (existing.endsWith(".svg")) fs.unlinkSync(path.join(OUT_DIR, existing));
   }
 
   const stats = await fetchLiveStats();
+  const content = buildContent(stats);
+  const enabledThemes = Object.keys(THEMES);
   const hashes = {};
 
-  for (const name of enabledNames) {
-    const theme = THEMES[name];
-    hashes[`hero-${name}`] = writeSvg(`hero-${name}.svg`, renderHeroSvg(theme, stats));
-    hashes[`projects-header-${name}`] = writeSvg(
-      `projects-header-${name}.svg`,
-      renderProjectsHeaderSvg(theme)
+  for (const themeKey of enabledThemes) {
+    const t = THEMES[themeKey];
+
+    hashes[`hero-${themeKey}`] = writeSvg(`hero-${themeKey}.svg`, renderHeroSvg(t, stats));
+    hashes[`bar-projects-${themeKey}`] = writeSvg(
+      `bar-projects-${themeKey}.svg`,
+      renderSectionBarSvg(t, "Projects", "View all")
     );
-    config.projects.forEach((p, idx) => {
-      const base = `project-${idx + 1}-${name}`;
-      hashes[base] = writeSvg(`${base}.svg`, renderProjectCardSvg(theme, p));
+    hashes[`bar-exp-${themeKey}`] = writeSvg(
+      `bar-exp-${themeKey}.svg`,
+      renderSectionBarSvg(t, "Experience & Open Source")
+    );
+
+    content.projects.forEach((item, idx) => {
+      hashes[`proj-${idx + 1}-${themeKey}`] = writeSvg(`proj-${idx + 1}-${themeKey}.svg`, renderCardSvg(t, item));
     });
-    hashes[`fastfetch-${name}`] = writeSvg(`fastfetch-${name}.svg`, renderFastfetchSvg(theme));
-    config.links.forEach((l, idx) => {
-      const base = `link-${idx + 1}-${name}`;
-      hashes[base] = writeSvg(`${base}.svg`, renderLinkCardSvg(theme, l));
+
+    content.experienceAndOss.forEach((item, idx) => {
+      hashes[`exp-${idx + 1}-${themeKey}`] = writeSvg(`exp-${idx + 1}-${themeKey}.svg`, renderCardSvg(t, item));
     });
+
+    content.footer.forEach((link, idx) => {
+      hashes[`foot-${idx + 1}-${themeKey}`] = writeSvg(
+        `foot-${idx + 1}-${themeKey}.svg`,
+        renderFooterTileSvg(t, link, link.width)
+      );
+    });
+
+    hashes[`patreon-${themeKey}`] = writeSvg(`patreon-${themeKey}.svg`, renderPatreonBarSvg(t));
   }
 
-  const readme = buildReadme(hashes, enabledNames);
+  const readme = buildReadme(hashes, content, enabledThemes);
   fs.writeFileSync(README_PATH, readme, "utf8");
-  console.log(`[done] Generated ${Object.keys(hashes).length} SVGs (${enabledNames.join(", ")}) and updated README.md`);
+  console.log(`[done] Generated ${Object.keys(hashes).length} SVGs (${enabledThemes.join(", ")}) and updated README.md`);
 }
 
 main().catch((err) => {
