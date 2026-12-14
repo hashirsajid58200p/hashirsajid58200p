@@ -755,9 +755,9 @@ function buildPixelGridPath(grid, startX, startY, px) {
 }
 
 /**
- * 3. Live Animated Bayer 5px Pixel-Dithered Orange Ember Wave Footer Banner (860 x 110)
- * NO black hole — features counter-drifting seamless 860px-periodic pixel aurora waves & floating embers
- * behind a clean centered pixel-blocked Patreon mark and crisp pixel-art "TIP MY WORK" typography!
+ * 3. Live Animated Dark-First Bayer 5px Pixel-Dithered Orange Ribbon Footer Banner (860 x 110)
+ * Exact same ~68% deep dark obsidian (#070708) / airy light (#f6f3ef) negative-space ratio as the Hero banner,
+ * with sleek counter-drifting orange pixel ribbons + sparse pixel stars and floating pixel Patreon "TIP MY WORK".
  */
 function renderPatreonBannerSvg(t) {
   const W = 860;
@@ -785,38 +785,39 @@ function renderPatreonBannerSvg(t) {
     for (let c = 0; c < cols; c++) {
       const u = c / cols; // 0..1 exact periodic domain
 
-      // Layer A (drifting left): Rolling fiery orange Bayer horizon terrain rising along bottom + subtle top ribbon
-      const ridgeA = 0.62 + Math.sin(u * Math.PI * 4) * 0.16 + Math.cos(u * Math.PI * 8 + 0.6) * 0.06;
-      const distRidgeA = Math.abs(v - ridgeA);
-      const belowA = v > ridgeA ? 0.52 * (1 - (v - ridgeA) * 0.9) : 0;
-      const crestA = Math.exp(-(distRidgeA * distRidgeA) / 0.045) * 0.88;
-      const topWaveA = Math.exp(-Math.pow(v - (0.16 + Math.sin(u * Math.PI * 4 + 1.8) * 0.08), 2) / 0.025) * 0.34;
-      const intA = Math.min(1, Math.max(0, Math.max(crestA, belowA) + topWaveA));
+      // Layer A (drifting left): Sleek narrow horizontal orange pixel ribbon + quiet stars (leaves ~70% deep dark space!)
+      const ribbonAY = 0.52 + Math.sin(u * Math.PI * 4) * 0.16 + Math.cos(u * Math.PI * 8 + 0.5) * 0.04;
+      const dA = Math.abs(v - ribbonAY);
+      const ribbonA = Math.exp(-(dA * dA) / 0.0085) * (0.68 + 0.24 * Math.sin(u * Math.PI * 6 + 0.4));
+      const starA = dA > 0.22 && hash01(c, r, 1) > 0.985 ? 0.36 : 0;
+      const intA = Math.min(1, Math.max(ribbonA, starA));
 
-      if (intA >= 0.06) {
+      if (intA >= 0.09) {
         const levels = t.eclipse.length;
         const scaled = intA * (levels - 1);
         const lo = Math.floor(scaled);
         const frac = scaled - lo;
         const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
         const idx = Math.min(levels - 1, lo + (frac > thr ? 1 : 0));
-        const x1 = c * cell;
-        const x2 = x1 + W;
-        const y = r * cell;
-        bucketsA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        if (idx > 0 || starA > 0) {
+          const x1 = c * cell;
+          const x2 = x1 + W;
+          const y = r * cell;
+          bucketsA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        }
       }
 
-      // Layer B (counter-drifting right): Glowing secondary ember wave + crisp floating pixel sparks
-      const ridgeB = 0.44 + Math.cos(u * Math.PI * 4 - 0.9) * 0.18 + Math.sin(u * Math.PI * 6) * 0.06;
-      const distRidgeB = Math.abs(v - ridgeB);
-      const crestB = Math.exp(-(distRidgeB * distRidgeB) / 0.022) * 0.72;
-      const spark = hash01(c, r, 7) > 0.986 ? 0.88 : 0;
-      const intB = Math.min(1, Math.max(crestB, spark));
+      // Layer B (counter-drifting right): Delicate secondary ember wisp + sparse bright pixel sparks
+      const ribbonBY = 0.48 + Math.cos(u * Math.PI * 4 - 1.1) * 0.18;
+      const dB = Math.abs(v - ribbonBY);
+      const wispB = Math.exp(-(dB * dB) / 0.0042) * 0.62;
+      const sparkB = (dB < 0.14 && hash01(c, r, 2) > 0.94) || hash01(c, r, 3) > 0.992 ? 0.85 : 0;
+      const intB = Math.min(1, Math.max(wispB, sparkB));
 
-      if (intB > 0.24) {
+      if (intB > 0.28) {
         const levels = t.eclipse.length;
         const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
-        if (intB * 0.78 > thr || spark > 0) {
+        if (intB * 0.72 > thr || sparkB > 0) {
           const idx = Math.min(levels - 1, Math.max(3, Math.floor(intB * (levels - 1))));
           const x1 = c * cell;
           const x2 = x1 + W;
@@ -849,25 +850,22 @@ function renderPatreonBannerSvg(t) {
   const textGeo = buildPixelTextPath("TIP MY WORK", startX + iconW + gap, textY, textPx);
   const textShadow = buildPixelTextPath("TIP MY WORK", startX + iconW + gap + 3, textY + 3, textPx);
 
-  // Clean centered pixel-framed badge backing so pixel icon & text stay razor-crisp over live waves
-  const padX = 28;
-  const padY = 15;
-  const badgeW = totalW + padX * 2;
-  const badgeH = 33 + padY * 2;
-  const badgeX = Math.round((W - badgeW) / 2);
-  const badgeY = Math.round((H - badgeH) / 2);
-
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
   <defs>
     <clipPath id="pat-clip">
       <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14"/>
     </clipPath>
+    <radialGradient id="pat-center-mask" cx="50%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="${t.bannerBg}" stop-opacity="0.96"/>
+      <stop offset="68%" stop-color="${t.bannerBg}" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="${t.bannerBg}" stop-opacity="0"/>
+    </radialGradient>
     <style>
       .foot-drift-a {
         animation: footLeft 16s linear infinite;
       }
       .foot-drift-b {
-        animation: footRight 11s linear infinite;
+        animation: footRight 12s linear infinite;
       }
       @keyframes footLeft {
         from { transform: translateX(0px); }
@@ -882,27 +880,22 @@ function renderPatreonBannerSvg(t) {
 
   <g clip-path="url(#pat-clip)">
     <rect x="0" y="0" width="${W}" height="${H}" fill="${t.bannerBg}"/>
-    <!-- Animated Counter-Drifting Bayer Pixel Waves -->
-    <g class="foot-drift-a" shape-rendering="crispEdges">
+    <!-- Animated Counter-Drifting Sleek Bayer Pixel Ribbons -->
+    <g class="foot-drift-a" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.86" : "0.78"}">
       ${renderBuckets(bucketsA)}
     </g>
-    <g class="foot-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.85" : "0.72"}">
+    <g class="foot-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.9" : "0.74"}">
       ${renderBuckets(bucketsB)}
     </g>
 
-    <!-- Crisp Centered Pixel-Stepped Plate for High-Contrast Readability -->
-    <g shape-rendering="crispEdges">
-      <rect x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="4" fill="${t.bannerBg}" fill-opacity="${t.name === "dark" ? "0.88" : "0.92"}" stroke="${t.accent}" stroke-width="2"/>
-      <!-- Corner pixel ticks -->
-      <rect x="${badgeX - 3}" y="${badgeY - 3}" width="6" height="6" fill="${t.accent}"/>
-      <rect x="${badgeX + badgeW - 3}" y="${badgeY - 3}" width="6" height="6" fill="${t.accent}"/>
-      <rect x="${badgeX - 3}" y="${badgeY + badgeH - 3}" width="6" height="6" fill="${t.accent}"/>
-      <rect x="${badgeX + badgeW - 3}" y="${badgeY + badgeH - 3}" width="6" height="6" fill="${t.accent}"/>
+    <!-- Soft borderless dark/light vignette behind center so pixel icon & text float crisply without a noisy box -->
+    <rect x="0" y="0" width="${W}" height="${H}" fill="url(#pat-center-mask)"/>
 
-      <!-- Pixel-Blocked Patreon Icon + Pixel-Block "TIP MY WORK" -->
-      <path d="${iconShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.65"}"/>
+    <!-- Crisp Pixel-Blocked Patreon Icon + Pixel-Block "TIP MY WORK" -->
+    <g shape-rendering="crispEdges">
+      <path d="${iconShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.9" : "0.65"}"/>
       <path d="${iconGeo.path}" fill="${t.accent}"/>
-      <path d="${textShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.65"}"/>
+      <path d="${textShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.9" : "0.65"}"/>
       <path d="${textGeo.path}" fill="${t.fg}"/>
     </g>
   </g>
