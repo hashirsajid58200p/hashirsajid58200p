@@ -233,11 +233,13 @@ async function fetchLiveStats() {
 }
 
 /**
- * 5px Bayer 4x4 Pixel-Dithered Orange Black Hole / Solar Eclipse Banner
+ * Live Animated 5px Bayer 4x4 Pixel-Dithered Orange Black Hole / Solar Eclipse Banner
+ * Combines stationary Black Hole & tilted accretion ring with counter-drifting seamless 860px-periodic
+ * plasma streams and pixel stars (exact smooth infinite-loop technique proven on GitHub!)
  */
 function buildPixelEclipseBanner(t, ox, oy, w, h) {
   const cell = 5;
-  const cols = Math.ceil(w / cell);
+  const cols = Math.ceil(w / cell); // 860 / 5 = 172 exact!
   const rows = Math.ceil(h / cell);
   const bayer = [
     [0, 8, 2, 10],
@@ -246,83 +248,126 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
     [15, 7, 13, 5],
   ];
 
-  const bucketsBase = t.eclipse.map(() => []);
+  const bucketsStatic = t.eclipse.map(() => []);
   const bucketsPulse = t.eclipse.map(() => []);
+  const bucketsDriftA = t.eclipse.map(() => []);
+  const bucketsDriftB = t.eclipse.map(() => []);
 
   const cx = w * 0.5;
   const cy = h * 0.56;
   const ringR = 54;
 
-  const isStar = (c, r) => {
-    const hash = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
-    return hash - Math.floor(hash) > 0.986;
+  const hash01 = (c, r, seed) => {
+    const v = Math.sin(c * 127.1 + r * 311.7 + seed * 74.7) * 43758.5453;
+    return v - Math.floor(v);
   };
 
   for (let r = 0; r < rows; r++) {
-    const py = (r + 0.5) * cell;
+    const py = (r + 0.5) / rows;
+    const pyPx = (r + 0.5) * cell;
     for (let c = 0; c < cols; c++) {
       const px = (c + 0.5) * cell;
+      const u = c / cols; // 0..1 exact periodic domain
       const dx = px - cx;
-      const dy = py - cy;
+      const dy = pyPx - cy;
       const dist = Math.hypot(dx, dy);
 
+      // 1. Stationary Black Hole Event Horizon + Corona + Tilted Accretion Ring
       let corona = 0;
       if (dist >= ringR - 2) {
         const outerDist = dist - ringR;
-        corona = Math.exp(-outerDist / 19) * 0.92 + Math.exp(-(outerDist * outerDist) / 28) * 0.62;
+        corona = Math.exp(-outerDist / 18) * 0.94 + Math.exp(-(outerDist * outerDist) / 26) * 0.64;
       } else {
         const innerDist = ringR - dist;
-        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.36;
+        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.34;
       }
 
-      const eqY = cy + Math.sin((px / w - 0.5) * Math.PI * 1.1) * 6;
-      const eqDist = Math.abs(py - eqY);
-      const horizReach = Math.exp(-Math.abs(dx) / 275);
-      const flareWidth = 4.2 + horizReach * 11;
-      let flare = Math.exp(-(eqDist * eqDist) / (flareWidth * flareWidth)) * (0.28 + horizReach * 0.88);
-      if (dist < ringR - 3) flare *= 0.14;
+      const eqDistStatic = Math.abs(pyPx - cy);
+      const horizReach = Math.exp(-Math.abs(dx) / 290);
+      const flareW = 4.0 + horizReach * 10;
+      let flare = Math.exp(-(eqDistStatic * eqDistStatic) / (flareW * flareW)) * (0.22 + horizReach * 0.85);
+      if (dist < ringR - 3) flare *= 0.10;
 
       const tiltX = dx * 0.98 + dy * 0.19;
       const tiltY = -dx * 0.19 + dy * 0.98;
       const ellipDist = Math.abs(Math.hypot(tiltX / 2.9, tiltY / 0.42) - 96);
-      let orbitArc = Math.exp(-(ellipDist * ellipDist) / 42) * 0.52;
-      if (dist < ringR - 3 && py < cy) orbitArc *= 0.08;
+      let orbitArc = Math.exp(-(ellipDist * ellipDist) / 40) * 0.52;
+      if (dist < ringR - 3 && pyPx < cy) orbitArc *= 0.06;
 
-      const starBoost = dist > ringR + 28 && eqDist > 26 && isStar(c, r) ? 0.34 : 0;
-      const intensity = Math.min(1, Math.max(0, corona + flare + orbitArc + starBoost));
-      if (intensity < 0.055) continue;
+      const staticInt = Math.min(1, Math.max(0, corona + flare + orbitArc));
+      if (staticInt >= 0.06) {
+        const levels = t.eclipse.length;
+        const scaled = staticInt * (levels - 1);
+        const lo = Math.floor(scaled);
+        const frac = scaled - lo;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        const idx = Math.min(levels - 1, lo + (frac > thr ? 1 : 0));
+        const x = ox + c * cell;
+        const y = oy + r * cell;
+        const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
+        if (idx >= levels - 2) bucketsPulse[idx].push(cmd);
+        else bucketsStatic[idx].push(cmd);
+      }
 
-      const levels = t.eclipse.length;
-      const scaled = intensity * (levels - 1);
-      const lo = Math.floor(scaled);
-      const frac = scaled - lo;
-      const threshold = (bayer[r & 3][c & 3] + 0.5) / 16;
-      const idx = Math.min(levels - 1, lo + (frac > threshold ? 1 : 0));
+      // 2. Seamless Periodic Drift-A Layer (scrolling left): flowing equatorial plasma wave + background stars
+      const waveAY = cy + Math.sin(u * Math.PI * 4) * 14 + Math.cos(u * Math.PI * 8) * 5;
+      const dA = Math.abs(pyPx - waveAY);
+      const plasmaA = Math.exp(-(dA * dA) / 72) * (0.36 + 0.28 * Math.sin(u * Math.PI * 6 + 0.8));
+      const starA = py < 0.88 && hash01(c, r, 1) > 0.986 ? 0.45 : 0;
+      const intA = Math.min(1, Math.max(plasmaA, starA));
+      if (intA > 0.18) {
+        const levels = t.eclipse.length;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        if (intA * 0.85 > thr || starA > 0) {
+          const idx = Math.min(levels - 2, Math.max(1, Math.floor(intA * (levels - 2))));
+          const x1 = ox + c * cell;
+          const x2 = x1 + w; // exact seamless twin copy for -860px loop
+          const y = oy + r * cell;
+          bucketsDriftA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        }
+      }
 
-      const x = ox + c * cell;
-      const y = oy + r * cell;
-      const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
-
-      if (idx >= levels - 2) bucketsPulse[idx].push(cmd);
-      else bucketsBase[idx].push(cmd);
+      // 3. Seamless Periodic Drift-B Layer (counter-scrolling right): bright plasma embers & sparks
+      const waveBY = cy - 4 + Math.cos(u * Math.PI * 4 - 1.2) * 18;
+      const dB = Math.abs(pyPx - waveBY);
+      const sparkB =
+        (dB < 14 && hash01(c, r, 2) > 0.91) || (hash01(c, r, 3) > 0.992)
+          ? 0.72 + hash01(c, r, 4) * 0.28
+          : 0;
+      if (sparkB > 0) {
+        const levels = t.eclipse.length;
+        const idx = sparkB > 0.88 ? levels - 1 : levels - 2;
+        const x1 = ox + c * cell;
+        const x2 = x1 + w;
+        const y = oy + r * cell;
+        bucketsDriftB[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+      }
     }
   }
 
-  const basePaths = bucketsBase
-    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
-    .filter(Boolean)
-    .join("\n    ");
-  const pulsePaths = bucketsPulse
-    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
-    .filter(Boolean)
-    .join("\n    ");
+  const renderBuckets = (buckets) =>
+    buckets
+      .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
+      .filter(Boolean)
+      .join("\n    ");
 
   return `
-  <g shape-rendering="crispEdges">
-    ${basePaths}
+  <!-- Layer 1: Left-drifting plasma stream & stars -->
+  <g class="pixel-drift-a" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.78" : "0.65"}">
+    ${renderBuckets(bucketsDriftA)}
   </g>
+  <!-- Layer 2: Right-drifting bright ember sparks -->
+  <g class="pixel-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.9" : "0.75"}">
+    ${renderBuckets(bucketsDriftB)}
+  </g>
+  <!-- Layer 3: Stationary Black Hole Event Horizon & Accretion Ring -->
+  <g shape-rendering="crispEdges">
+    ${renderBuckets(bucketsStatic)}
+  </g>
+  <!-- Pure Dark/Light Core Disc keeping the Black Hole center razor-clean over drifting streams -->
+  <circle cx="${ox + cx}" cy="${oy + cy}" r="${ringR - 6}" fill="${t.bannerBg}"/>
   <g class="eclipse-pulse" shape-rendering="crispEdges">
-    ${pulsePaths}
+    ${renderBuckets(bucketsPulse)}
   </g>`;
 }
 
@@ -534,11 +579,26 @@ function renderMasterProfileSvg(t, stats, content) {
     </clipPath>
     <style>
       .eclipse-pulse {
-        animation: coronaBreath 5.2s ease-in-out infinite;
+        animation: coronaBreath 4.2s ease-in-out infinite;
       }
       @keyframes coronaBreath {
-        0%, 100% { opacity: 0.80; }
+        0%, 100% { opacity: 0.78; }
         50%      { opacity: 1; }
+      }
+
+      .pixel-drift-a {
+        animation: driftLeft 18s linear infinite;
+      }
+      .pixel-drift-b {
+        animation: driftRight 13s linear infinite;
+      }
+      @keyframes driftLeft {
+        from { transform: translateX(0px); }
+        to   { transform: translateX(-860px); }
+      }
+      @keyframes driftRight {
+        from { transform: translateX(-860px); }
+        to   { transform: translateX(0px); }
       }
 
       .status-1 { animation: st1 9s steps(1, end) infinite; }
@@ -695,16 +755,16 @@ function buildPixelGridPath(grid, startX, startY, px) {
 }
 
 /**
- * 3. Bayer 5px Pixel-Art Cosmic Horizon Patreon Footer Banner (860 x 116)
- * Matches the Hero's Black Hole Bayer pixel aesthetic, with centered pixel-blocked Patreon icon
- * and crisp pixel-art "TIP MY WORK" typography!
+ * 3. Live Animated Bayer 5px Pixel-Dithered Orange Ember Wave Footer Banner (860 x 110)
+ * NO black hole — features counter-drifting seamless 860px-periodic pixel aurora waves & floating embers
+ * behind a clean centered pixel-blocked Patreon mark and crisp pixel-art "TIP MY WORK" typography!
  */
 function renderPatreonBannerSvg(t) {
   const W = 860;
-  const H = 116;
+  const H = 110;
   const cell = 5;
-  const cols = Math.ceil(W / cell);
-  const rows = Math.ceil(H / cell);
+  const cols = Math.ceil(W / cell); // 172 exact
+  const rows = Math.ceil(H / cell); // 22 exact
   const bayer = [
     [0, 8, 2, 10],
     [12, 4, 14, 6],
@@ -712,77 +772,70 @@ function renderPatreonBannerSvg(t) {
     [15, 7, 13, 5],
   ];
 
-  const bucketsBase = t.eclipse.map(() => []);
-  const bucketsPulse = t.eclipse.map(() => []);
+  const bucketsA = t.eclipse.map(() => []);
+  const bucketsB = t.eclipse.map(() => []);
 
-  const cx = W * 0.5;
-  const cy = H * 0.5;
-
-  const isStar = (c, r) => {
-    const hash = Math.sin(c * 149.3 + r * 263.9) * 43758.5453;
-    return hash - Math.floor(hash) > 0.985;
+  const hash01 = (c, r, seed) => {
+    const v = Math.sin(c * 149.3 + r * 263.9 + seed * 53.1) * 43758.5453;
+    return v - Math.floor(v);
   };
 
   for (let r = 0; r < rows; r++) {
-    const py = (r + 0.5) * cell;
+    const v = (r + 0.5) / rows; // 0 = top, 1 = bottom
     for (let c = 0; c < cols; c++) {
-      const px = (c + 0.5) * cell;
-      const dx = px - cx;
-      const dy = py - cy;
+      const u = c / cols; // 0..1 exact periodic domain
 
-      // Wide elliptical cosmic ring framing the center badge (bright rim around center, calm inside for readability!)
-      const ellipR = Math.hypot(dx / 230, dy / 42);
-      let ring = 0;
-      if (ellipR >= 0.88) {
-        const outer = ellipR - 0.96;
-        ring = Math.exp(-(outer * outer) / 0.045) * 0.92 + Math.exp(-Math.max(0, outer) / 0.42) * 0.48;
-      } else {
-        // Soft inner edge falloff leaving center ultra-clean for pixel text
-        const inner = 0.88 - ellipR;
-        ring = Math.exp(-(inner * inner) / 0.03) * 0.25;
+      // Layer A (drifting left): Rolling fiery orange Bayer horizon terrain rising along bottom + subtle top ribbon
+      const ridgeA = 0.62 + Math.sin(u * Math.PI * 4) * 0.16 + Math.cos(u * Math.PI * 8 + 0.6) * 0.06;
+      const distRidgeA = Math.abs(v - ridgeA);
+      const belowA = v > ridgeA ? 0.52 * (1 - (v - ridgeA) * 0.9) : 0;
+      const crestA = Math.exp(-(distRidgeA * distRidgeA) / 0.045) * 0.88;
+      const topWaveA = Math.exp(-Math.pow(v - (0.16 + Math.sin(u * Math.PI * 4 + 1.8) * 0.08), 2) / 0.025) * 0.34;
+      const intA = Math.min(1, Math.max(0, Math.max(crestA, belowA) + topWaveA));
+
+      if (intA >= 0.06) {
+        const levels = t.eclipse.length;
+        const scaled = intA * (levels - 1);
+        const lo = Math.floor(scaled);
+        const frac = scaled - lo;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        const idx = Math.min(levels - 1, lo + (frac > thr ? 1 : 0));
+        const x1 = c * cell;
+        const x2 = x1 + W;
+        const y = r * cell;
+        bucketsA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
       }
 
-      // Sweeping equatorial horizon light beam across the full width
-      const beamY = cy + Math.sin((px / W - 0.5) * Math.PI * 1.4) * 5;
-      const beamDist = Math.abs(py - beamY);
-      const sidePower = Math.min(1, Math.max(0.12, (Math.abs(dx) - 165) / 140));
-      const beam = Math.exp(-(beamDist * beamDist) / 72) * (0.24 + sidePower * 0.72);
+      // Layer B (counter-drifting right): Glowing secondary ember wave + crisp floating pixel sparks
+      const ridgeB = 0.44 + Math.cos(u * Math.PI * 4 - 0.9) * 0.18 + Math.sin(u * Math.PI * 6) * 0.06;
+      const distRidgeB = Math.abs(v - ridgeB);
+      const crestB = Math.exp(-(distRidgeB * distRidgeB) / 0.022) * 0.72;
+      const spark = hash01(c, r, 7) > 0.986 ? 0.88 : 0;
+      const intB = Math.min(1, Math.max(crestB, spark));
 
-      // Keep the central text capsule dark/clean so pixel icon & text pop sharply
-      const centerMask = ellipR < 0.86 ? 0.14 : 1;
-      const starBoost = ellipR > 1.15 && beamDist > 18 && isStar(c, r) ? 0.34 : 0;
-
-      const intensity = Math.min(1, Math.max(0, (ring + beam) * centerMask + starBoost));
-      if (intensity < 0.055) continue;
-
-      const levels = t.eclipse.length;
-      const scaled = intensity * (levels - 1);
-      const lo = Math.floor(scaled);
-      const frac = scaled - lo;
-      const threshold = (bayer[r & 3][c & 3] + 0.5) / 16;
-      const idx = Math.min(levels - 1, lo + (frac > threshold ? 1 : 0));
-
-      const x = c * cell;
-      const y = r * cell;
-      const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
-
-      if (idx >= levels - 2) bucketsPulse[idx].push(cmd);
-      else bucketsBase[idx].push(cmd);
+      if (intB > 0.24) {
+        const levels = t.eclipse.length;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        if (intB * 0.78 > thr || spark > 0) {
+          const idx = Math.min(levels - 1, Math.max(3, Math.floor(intB * (levels - 1))));
+          const x1 = c * cell;
+          const x2 = x1 + W;
+          const y = r * cell;
+          bucketsB[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        }
+      }
     }
   }
 
-  const basePaths = bucketsBase
-    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
-    .filter(Boolean)
-    .join("\n    ");
-  const pulsePaths = bucketsPulse
-    .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
-    .filter(Boolean)
-    .join("\n    ");
+  const renderBuckets = (buckets) =>
+    buckets
+      .map((cmds, i) => (cmds.length ? `<path d="${cmds.join("")}" fill="${t.eclipse[i]}"/>` : ""))
+      .filter(Boolean)
+      .join("\n    ");
 
   // Compute exact optical centering for [PIXEL PATREON MARK] + gap + [PIXEL "TIP MY WORK"]
-  const iconPx = 3; // 11 * 3 = 33px tall
-  const textPx = 4; // 7 * 4 = 28px tall
+  const iconPx = 3; // 33px tall
+  const textPx = 4; // 28px tall
   const gap = 18;
   const dummyText = buildPixelTextPath("TIP MY WORK", 0, 0, textPx);
   const iconW = PATREON_PIXEL_GRID[0].length * iconPx;
@@ -796,36 +849,60 @@ function renderPatreonBannerSvg(t) {
   const textGeo = buildPixelTextPath("TIP MY WORK", startX + iconW + gap, textY, textPx);
   const textShadow = buildPixelTextPath("TIP MY WORK", startX + iconW + gap + 3, textY + 3, textPx);
 
+  // Clean centered pixel-framed badge backing so pixel icon & text stay razor-crisp over live waves
+  const padX = 28;
+  const padY = 15;
+  const badgeW = totalW + padX * 2;
+  const badgeH = 33 + padY * 2;
+  const badgeX = Math.round((W - badgeW) / 2);
+  const badgeY = Math.round((H - badgeH) / 2);
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
   <defs>
     <clipPath id="pat-clip">
       <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14"/>
     </clipPath>
     <style>
-      .pat-pulse {
-        animation: patBreath 5.2s ease-in-out infinite;
+      .foot-drift-a {
+        animation: footLeft 16s linear infinite;
       }
-      @keyframes patBreath {
-        0%, 100% { opacity: 0.78; }
-        50%      { opacity: 1; }
+      .foot-drift-b {
+        animation: footRight 11s linear infinite;
+      }
+      @keyframes footLeft {
+        from { transform: translateX(0px); }
+        to   { transform: translateX(-860px); }
+      }
+      @keyframes footRight {
+        from { transform: translateX(-860px); }
+        to   { transform: translateX(0px); }
       }
     </style>
   </defs>
 
   <g clip-path="url(#pat-clip)">
     <rect x="0" y="0" width="${W}" height="${H}" fill="${t.bannerBg}"/>
-    <g shape-rendering="crispEdges">
-      ${basePaths}
+    <!-- Animated Counter-Drifting Bayer Pixel Waves -->
+    <g class="foot-drift-a" shape-rendering="crispEdges">
+      ${renderBuckets(bucketsA)}
     </g>
-    <g class="pat-pulse" shape-rendering="crispEdges">
-      ${pulsePaths}
+    <g class="foot-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.85" : "0.72"}">
+      ${renderBuckets(bucketsB)}
     </g>
 
-    <!-- Crisp Pixel-Blocked Patreon Icon + Pixel-Block "TIP MY WORK" -->
+    <!-- Crisp Centered Pixel-Stepped Plate for High-Contrast Readability -->
     <g shape-rendering="crispEdges">
-      <path d="${iconShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.7"}"/>
+      <rect x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="4" fill="${t.bannerBg}" fill-opacity="${t.name === "dark" ? "0.88" : "0.92"}" stroke="${t.accent}" stroke-width="2"/>
+      <!-- Corner pixel ticks -->
+      <rect x="${badgeX - 3}" y="${badgeY - 3}" width="6" height="6" fill="${t.accent}"/>
+      <rect x="${badgeX + badgeW - 3}" y="${badgeY - 3}" width="6" height="6" fill="${t.accent}"/>
+      <rect x="${badgeX - 3}" y="${badgeY + badgeH - 3}" width="6" height="6" fill="${t.accent}"/>
+      <rect x="${badgeX + badgeW - 3}" y="${badgeY + badgeH - 3}" width="6" height="6" fill="${t.accent}"/>
+
+      <!-- Pixel-Blocked Patreon Icon + Pixel-Block "TIP MY WORK" -->
+      <path d="${iconShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.65"}"/>
       <path d="${iconGeo.path}" fill="${t.accent}"/>
-      <path d="${textShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.7"}"/>
+      <path d="${textShadow.path}" fill="${t.pixelShadow}" opacity="${t.name === "dark" ? "0.85" : "0.65"}"/>
       <path d="${textGeo.path}" fill="${t.fg}"/>
     </g>
   </g>
