@@ -683,12 +683,12 @@ function buildContent(stats) {
   ];
 
   const footer = [
-    { label: "Website", url: "https://hashirsajid.vercel.app", width: 144 },
+    { label: "Website", url: "https://hashirsajid.vercel.app", width: 143 },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 143 },
     { label: "X", url: "https://x.com/Hashir_Sajid_", width: 143 },
     { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 143 },
     { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 143 },
-    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 144 },
+    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 143 },
   ];
 
   const patreonUrl =
@@ -698,50 +698,37 @@ function buildContent(stats) {
 }
 
 function buildReadme(hashes, content, enabledThemes) {
-  const heroImg = `<a href="https://hashirsajid.vercel.app">${mediaTag("hero", "860", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
+  const heroImg = `<a href="https://hashirsajid.vercel.app">${mediaTag("hero", "100%", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
 
-  const secProj = `<a href="https://hashirsajid.vercel.app/projects">${mediaTag("bar-projects", "860", "Projects", hashes, enabledThemes)}</a>`;
+  const secProj = `<a href="https://hashirsajid.vercel.app/projects">${mediaTag("bar-projects", "100%", "Projects", hashes, enabledThemes)}</a>`;
   const projRow1 = [0, 1]
-    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "430", content.projects[i].name, hashes, enabledThemes)}</a>`)
+    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "50%", content.projects[i].name, hashes, enabledThemes)}</a>`)
     .join("");
   const projRow2 = [2, 3]
-    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "430", content.projects[i].name, hashes, enabledThemes)}</a>`)
+    .map((i) => `<a href="${content.projects[i].url}">${mediaTag(`proj-${i + 1}`, "50%", content.projects[i].name, hashes, enabledThemes)}</a>`)
     .join("");
 
-  const secExp = `<a href="https://hashirsajid.vercel.app/#experience">${mediaTag("bar-exp", "860", "Experience & Open Source", hashes, enabledThemes)}</a>`;
+  const secExp = `<a href="https://hashirsajid.vercel.app/#experience">${mediaTag("bar-exp", "100%", "Experience & Open Source", hashes, enabledThemes)}</a>`;
   const expRow1 = [0, 1]
-    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "430", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
+    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "50%", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
     .join("");
   const expRow2 = [2, 3]
-    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "430", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
+    .map((i) => `<a href="${content.experienceAndOss[i].url}">${mediaTag(`exp-${i + 1}`, "50%", content.experienceAndOss[i].name, hashes, enabledThemes)}</a>`)
     .join("");
 
   const footRow = content.footer
-    .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, String(f.width), f.label, hashes, enabledThemes)}</a>`)
+    .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, "16%", f.label, hashes, enabledThemes)}</a>`)
     .join("");
 
-  const patreonRow = `<a href="${content.patreonUrl}">${mediaTag("patreon", "860", "Tip My Work on Patreon", hashes, enabledThemes)}</a>`;
+  const patreonRow = `<a href="${content.patreonUrl}">${mediaTag("patreon", "100%", "Tip My Work on Patreon", hashes, enabledThemes)}</a>`;
 
-  return `<p align="center">
-  ${heroImg}
-</p>
+  return `<p align="center">${heroImg}</p>
 
-<p align="center">
-  ${secProj}<br/>
-  ${projRow1}<br/>
-  ${projRow2}
-</p>
+<p align="center">${secProj}<br>${projRow1}<br>${projRow2}</p>
 
-<p align="center">
-  ${secExp}<br/>
-  ${expRow1}<br/>
-  ${expRow2}
-</p>
+<p align="center">${secExp}<br>${expRow1}<br>${expRow2}</p>
 
-<p align="center">
-  ${footRow}<br/>
-  ${patreonRow}
-</p>
+<p align="center">${footRow}<br>${patreonRow}</p>
 `;
 }
 
