@@ -233,13 +233,15 @@ async function fetchLiveStats() {
 }
 
 /**
- * Live Animated 5px Bayer 4x4 Pixel-Dithered Orange Black Hole / Solar Eclipse Banner
- * Combines stationary Black Hole & tilted accretion ring with counter-drifting seamless 860px-periodic
- * plasma streams and pixel stars (exact smooth infinite-loop technique proven on GitHub!)
+ * Live Animated 5px Bayer 4x4 Pixel-Dithered Orange Black Hole with Real Swirling 3D Accretion Rings!
+ * - Keplerian 3D elliptical pixel plasma streams orbit BEHIND (top arc) and IN FRONT OF (bottom arc) the black hole core
+ * - Inner accretion ring orbits faster (4.6s) than outer accretion ring (7.6s)
+ * - Counter-rotating blazing pixel photon-ring flares swirl 360deg around the event horizon
+ * - Subtle distant pixel starfield drifts behind deep space
  */
 function buildPixelEclipseBanner(t, ox, oy, w, h) {
   const cell = 5;
-  const cols = Math.ceil(w / cell); // 860 / 5 = 172 exact!
+  const cols = Math.ceil(w / cell); // 172 exact
   const rows = Math.ceil(h / cell);
   const bayer = [
     [0, 8, 2, 10],
@@ -248,14 +250,18 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
     [15, 7, 13, 5],
   ];
 
-  const bucketsStatic = t.eclipse.map(() => []);
+  const bucketsStaticBack = t.eclipse.map(() => []);
+  const bucketsStaticFront = t.eclipse.map(() => []);
   const bucketsPulse = t.eclipse.map(() => []);
-  const bucketsDriftA = t.eclipse.map(() => []);
-  const bucketsDriftB = t.eclipse.map(() => []);
+  const bucketsStars = t.eclipse.map(() => []);
+  const bucketsPhotonA = t.eclipse.map(() => []);
+  const bucketsPhotonB = t.eclipse.map(() => []);
 
-  const cx = w * 0.5;
-  const cy = h * 0.56;
-  const ringR = 54;
+  const cx = w * 0.5;   // 430
+  const cy = 88;        // relative to oy -> absolute (430, 130)
+  const absCx = ox + cx;
+  const absCy = oy + cy;
+  const ringR = 52;
 
   const hash01 = (c, r, seed) => {
     const v = Math.sin(c * 127.1 + r * 311.7 + seed * 74.7) * 43758.5453;
@@ -263,37 +269,36 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
   };
 
   for (let r = 0; r < rows; r++) {
-    const py = (r + 0.5) / rows;
     const pyPx = (r + 0.5) * cell;
     for (let c = 0; c < cols; c++) {
       const px = (c + 0.5) * cell;
-      const u = c / cols; // 0..1 exact periodic domain
       const dx = px - cx;
       const dy = pyPx - cy;
       const dist = Math.hypot(dx, dy);
 
-      // 1. Stationary Black Hole Event Horizon + Corona + Tilted Accretion Ring
+      // 1. Stationary base Bayer Black Hole Corona + Equatorial Disk + Tilted Ring glow
       let corona = 0;
       if (dist >= ringR - 2) {
         const outerDist = dist - ringR;
-        corona = Math.exp(-outerDist / 18) * 0.94 + Math.exp(-(outerDist * outerDist) / 26) * 0.64;
+        corona = Math.exp(-outerDist / 18) * 0.88 + Math.exp(-(outerDist * outerDist) / 26) * 0.58;
       } else {
         const innerDist = ringR - dist;
-        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.34;
+        corona = Math.exp(-(innerDist * innerDist) / 6.5) * 0.28;
       }
 
-      const eqDistStatic = Math.abs(pyPx - cy);
-      const horizReach = Math.exp(-Math.abs(dx) / 290);
-      const flareW = 4.0 + horizReach * 10;
-      let flare = Math.exp(-(eqDistStatic * eqDistStatic) / (flareW * flareW)) * (0.22 + horizReach * 0.85);
-      if (dist < ringR - 3) flare *= 0.10;
+      const eqDist = Math.abs(pyPx - cy);
+      const horizReach = Math.exp(-Math.abs(dx) / 300);
+      const flareW = 4.0 + horizReach * 9.5;
+      let flare = Math.exp(-(eqDist * eqDist) / (flareW * flareW)) * (0.20 + horizReach * 0.80);
+      if (dist < ringR - 3) flare *= 0.08;
 
-      const tiltX = dx * 0.98 + dy * 0.19;
-      const tiltY = -dx * 0.19 + dy * 0.98;
-      const ellipDist = Math.abs(Math.hypot(tiltX / 2.9, tiltY / 0.42) - 96);
-      let orbitArc = Math.exp(-(ellipDist * ellipDist) / 40) * 0.52;
-      if (dist < ringR - 3 && pyPx < cy) orbitArc *= 0.06;
+      // Tilted accretion disk base glow (-11 deg)
+      const tiltX = dx * 0.9816 + dy * 0.1908;
+      const tiltY = -dx * 0.1908 + dy * 0.9816;
+      const ellipDist = Math.abs(Math.hypot(tiltX / 2.78, tiltY / 0.41) - 96);
+      const orbitArc = Math.exp(-(ellipDist * ellipDist) / 38) * 0.54;
 
+      const isFrontArc = tiltY >= 0 && orbitArc > 0.14;
       const staticInt = Math.min(1, Math.max(0, corona + flare + orbitArc));
       if (staticInt >= 0.06) {
         const levels = t.eclipse.length;
@@ -306,41 +311,36 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
         const y = oy + r * cell;
         const cmd = `M${x} ${y}h${cell}v${cell}h-${cell}z`;
         if (idx >= levels - 2) bucketsPulse[idx].push(cmd);
-        else bucketsStatic[idx].push(cmd);
+        else if (isFrontArc && dist < ringR + 8) bucketsStaticFront[idx].push(cmd);
+        else bucketsStaticBack[idx].push(cmd);
       }
 
-      // 2. Seamless Periodic Drift-A Layer (scrolling left): flowing equatorial plasma wave + background stars
-      const waveAY = cy + Math.sin(u * Math.PI * 4) * 14 + Math.cos(u * Math.PI * 8) * 5;
-      const dA = Math.abs(pyPx - waveAY);
-      const plasmaA = Math.exp(-(dA * dA) / 72) * (0.36 + 0.28 * Math.sin(u * Math.PI * 6 + 0.8));
-      const starA = py < 0.88 && hash01(c, r, 1) > 0.986 ? 0.45 : 0;
-      const intA = Math.min(1, Math.max(plasmaA, starA));
-      if (intA > 0.18) {
-        const levels = t.eclipse.length;
-        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
-        if (intA * 0.85 > thr || starA > 0) {
-          const idx = Math.min(levels - 2, Math.max(1, Math.floor(intA * (levels - 2))));
-          const x1 = ox + c * cell;
-          const x2 = x1 + w; // exact seamless twin copy for -860px loop
-          const y = oy + r * cell;
-          bucketsDriftA[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
-        }
-      }
-
-      // 3. Seamless Periodic Drift-B Layer (counter-scrolling right): bright plasma embers & sparks
-      const waveBY = cy - 4 + Math.cos(u * Math.PI * 4 - 1.2) * 18;
-      const dB = Math.abs(pyPx - waveBY);
-      const sparkB =
-        (dB < 14 && hash01(c, r, 2) > 0.91) || (hash01(c, r, 3) > 0.992)
-          ? 0.72 + hash01(c, r, 4) * 0.28
-          : 0;
-      if (sparkB > 0) {
-        const levels = t.eclipse.length;
-        const idx = sparkB > 0.88 ? levels - 1 : levels - 2;
+      // 2. Subtle slowly drifting deep-space starfield (periodic 860px)
+      if (dist > ringR + 24 && eqDist > 20 && hash01(c, r, 1) > 0.985) {
+        const idx = hash01(c, r, 2) > 0.6 ? 4 : 2;
         const x1 = ox + c * cell;
         const x2 = x1 + w;
         const y = oy + r * cell;
-        bucketsDriftB[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+        bucketsStars[idx].push(`M${x1} ${y}h${cell}v${cell}h-${cell}zM${x2} ${y}h${cell}v${cell}h-${cell}z`);
+      }
+
+      // 3. Swirling asymmetric photon-ring pixel flares right around the circular event horizon!
+      if (dist >= ringR - 2 && dist <= ringR + 20) {
+        const ang = Math.atan2(dy, dx);
+        const rimFalloff = Math.exp(-Math.pow((dist - (ringR + 3)) / 8, 2));
+        const lobeA = Math.pow(0.5 + 0.5 * Math.cos(ang * 2 + 0.4), 2.4) * rimFalloff;
+        const lobeB = Math.pow(0.5 + 0.5 * Math.sin(ang * 3 - 0.8), 2.8) * rimFalloff;
+        const thr = (bayer[r & 3][c & 3] + 0.5) / 16;
+        const x = ox + c * cell;
+        const y = oy + r * cell;
+        if (lobeA > 0.36 && lobeA > thr) {
+          const idx = lobeA > 0.72 ? t.eclipse.length - 1 : t.eclipse.length - 2;
+          bucketsPhotonA[idx].push(`M${x} ${y}h${cell}v${cell}h-${cell}z`);
+        }
+        if (lobeB > 0.40 && lobeB > thr) {
+          const idx = lobeB > 0.76 ? t.eclipse.length - 1 : t.eclipse.length - 3;
+          bucketsPhotonB[idx].push(`M${x} ${y}h${cell}v${cell}h-${cell}z`);
+        }
       }
     }
   }
@@ -351,23 +351,96 @@ function buildPixelEclipseBanner(t, ox, oy, w, h) {
       .filter(Boolean)
       .join("\n    ");
 
+  // Build Keplerian 3D orbiting pixel plasma clusters along the exact tilted accretion ring & equatorial disk!
+  // Inside <g transform="translate(absCx, absCy) rotate(-11)">:
+  //   y < 0  => TOP arc (passes BEHIND the black hole core!)
+  //   y >= 0 => BOTTOM arc (sweeps IN FRONT OF the lower event horizon!)
+  const makeOrbitStream = (rx, ry, dur, count, colors, lengths) => {
+    const pathD = `M ${-rx} 0 A ${rx} ${ry} 0 1 1 ${rx} 0 A ${rx} ${ry} 0 1 1 ${-rx} 0`;
+    const particles = [];
+    for (let i = 0; i < count; i++) {
+      const begin = -((i / count) * dur).toFixed(2);
+      const len = lengths[i % lengths.length];
+      const fill = colors[i % colors.length];
+      const hPx = i % 3 === 0 ? 5 : 4;
+      particles.push(
+        `<rect x="${-Math.round(len / 2)}" y="${-Math.round(hPx / 2)}" width="${len}" height="${hPx}" fill="${fill}">` +
+          `<animateMotion path="${pathD}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" rotate="auto"/>` +
+          `</rect>`
+      );
+    }
+    return particles.join("\n      ");
+  };
+
+  const brightColors = [t.eclipse[6], t.eclipse[5], t.eclipse[4], t.eclipse[5]];
+  const warmColors = [t.eclipse[5], t.eclipse[4], t.eclipse[6], t.eclipse[3]];
+
+  // Outer tilted ring (7.6s) + inner fast Keplerian shear inside the same tilted ring band (5.0s)
+  // Plus horizontal equatorial plasma stream behind the event horizon (6.2s)
+  const outerRingStream = makeOrbitStream(268, 42, 7.6, 16, warmColors, [20, 15, 10, 25, 10, 15, 20]);
+  const innerRingStream = makeOrbitStream(242, 37, 5.0, 12, brightColors, [15, 10, 20, 10, 15, 10]);
+  const eqRingStream = makeOrbitStream(415, 4, 6.2, 14, brightColors, [25, 15, 20, 10, 15, 20]);
+
   return `
-  <!-- Layer 1: Left-drifting plasma stream & stars -->
-  <g class="pixel-drift-a" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.78" : "0.65"}">
-    ${renderBuckets(bucketsDriftA)}
+  <defs>
+    <clipPath id="bh-back-clip">
+      <rect x="-430" y="-95" width="860" height="95"/>
+    </clipPath>
+    <clipPath id="bh-front-clip">
+      <rect x="-430" y="0" width="860" height="95"/>
+    </clipPath>
+  </defs>
+
+  <!-- Layer 1: Slowly drifting deep-space pixel stars -->
+  <g class="star-drift" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.75" : "0.6"}">
+    ${renderBuckets(bucketsStars)}
   </g>
-  <!-- Layer 2: Right-drifting bright ember sparks -->
-  <g class="pixel-drift-b" shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.9" : "0.75"}">
-    ${renderBuckets(bucketsDriftB)}
-  </g>
-  <!-- Layer 3: Stationary Black Hole Event Horizon & Accretion Ring -->
+
+  <!-- Layer 2: Base Bayer Black Hole Corona & Back Accretion Glow -->
   <g shape-rendering="crispEdges">
-    ${renderBuckets(bucketsStatic)}
+    ${renderBuckets(bucketsStaticBack)}
   </g>
-  <!-- Pure Dark/Light Core Disc keeping the Black Hole center razor-clean over drifting streams -->
-  <circle cx="${ox + cx}" cy="${oy + cy}" r="${ringR - 6}" fill="${t.bannerBg}"/>
+
+  <!-- Layer 3: Swirling Pixel Photon-Ring Flares (counter-rotating 360deg around event horizon!) -->
+  <g shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.92" : "0.78"}">
+    <animateTransform attributeName="transform" type="rotate" from="0 ${absCx} ${absCy}" to="360 ${absCx} ${absCy}" dur="12s" repeatCount="indefinite"/>
+    ${renderBuckets(bucketsPhotonA)}
+  </g>
+  <g shape-rendering="crispEdges" opacity="${t.name === "dark" ? "0.82" : "0.68"}">
+    <animateTransform attributeName="transform" type="rotate" from="360 ${absCx} ${absCy}" to="0 ${absCx} ${absCy}" dur="8.5s" repeatCount="indefinite"/>
+    ${renderBuckets(bucketsPhotonB)}
+  </g>
+
+  <!-- Layer 4: BACK-HALF 3D Orbiting Accretion Ring & Equatorial Plasma (passes BEHIND the Black Hole!) -->
+  <g opacity="0">
+    <animate attributeName="opacity" to="1" dur="0.01s" fill="freeze"/>
+    <g transform="translate(${absCx} ${absCy}) rotate(-11)" clip-path="url(#bh-back-clip)" shape-rendering="crispEdges">
+      ${outerRingStream}
+      ${innerRingStream}
+    </g>
+    <g transform="translate(${absCx} ${absCy})" shape-rendering="crispEdges" opacity="0.9">
+      ${eqRingStream}
+    </g>
+  </g>
+
+  <!-- Layer 5: Pitch-Dark / Ivory Event Horizon Core (unbroken shadow disc) -->
+  <circle cx="${absCx}" cy="${absCy}" r="${ringR - 5}" fill="${t.bannerBg}"/>
+
+  <!-- Layer 6: Blazing Event Horizon Rim Pulse -->
   <g class="eclipse-pulse" shape-rendering="crispEdges">
     ${renderBuckets(bucketsPulse)}
+  </g>
+  <g shape-rendering="crispEdges">
+    ${renderBuckets(bucketsStaticFront)}
+  </g>
+
+  <!-- Layer 7: FRONT-HALF 3D Orbiting Accretion Ring Plasma (sweeps IN FRONT OF the lower rim!) -->
+  <g opacity="0">
+    <animate attributeName="opacity" to="1" dur="0.01s" fill="freeze"/>
+    <g transform="translate(${absCx} ${absCy}) rotate(-11)" clip-path="url(#bh-front-clip)" shape-rendering="crispEdges">
+      ${outerRingStream}
+      ${innerRingStream}
+    </g>
   </g>`;
 }
 
@@ -586,19 +659,12 @@ function renderMasterProfileSvg(t, stats, content) {
         50%      { opacity: 1; }
       }
 
-      .pixel-drift-a {
-        animation: driftLeft 18s linear infinite;
+      .star-drift {
+        animation: driftStars 28s linear infinite;
       }
-      .pixel-drift-b {
-        animation: driftRight 13s linear infinite;
-      }
-      @keyframes driftLeft {
+      @keyframes driftStars {
         from { transform: translateX(0px); }
         to   { transform: translateX(-860px); }
-      }
-      @keyframes driftRight {
-        from { transform: translateX(-860px); }
-        to   { transform: translateX(0px); }
       }
 
       .status-1 { animation: st1 9s steps(1, end) infinite; }
