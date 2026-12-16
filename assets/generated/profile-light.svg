@@ -225,11 +225,11 @@
     
     <text x="512" y="249" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" letter-spacing="0.8" fill="#27272a">CONTRIBUTIONS</text>
     <text x="512" y="267" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6e6e77">last 12 months</text>
-    <text x="834" y="260" text-anchor="end" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#e86a33">4,083</text>
+    <text x="834" y="260" text-anchor="end" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#e86a33">4,085</text>
     <line x1="486" y1="286" x2="860" y2="286" stroke="#e8e7e2" stroke-width="1"/>
     <text x="512" y="317" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" letter-spacing="0.8" fill="#27272a">OSS &amp; NPM</text>
     <text x="512" y="335" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6e6e77">total downloads</text>
-    <text x="834" y="328" text-anchor="end" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#111113">10.6k</text>
+    <text x="834" y="328" text-anchor="end" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#111113">10.7k</text>
     <line x1="486" y1="354" x2="860" y2="354" stroke="#e8e7e2" stroke-width="1"/>
     <text x="512" y="385" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" letter-spacing="0.8" fill="#27272a">GITHUB STARS</text>
     <text x="512" y="403" font-family="'Bricolage Grotesque', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6e6e77">3+ yrs shipping</text>
@@ -381,7 +381,7 @@
         <rect x="-39" y="-30" width="131" height="23" rx="6" fill="#ffffff" stroke="#e86a33" stroke-width="1"/>
         <path d="M22 -7 L26 -2.5 L30 -7" fill="#ffffff" stroke="#e86a33" stroke-width="1" stroke-linejoin="round"/>
         <line x1="22.5" y1="-7" x2="29.5" y2="-7" stroke="#ffffff" stroke-width="1.4"/>
-        <text x="26.5" y="-15" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" fill="#111113">10.6k+ downloads</text>
+        <text x="26.5" y="-15" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" fill="#111113">10.7k+ downloads</text>
       </g>
       <g visibility="hidden">
         <animate attributeName="visibility" values="hidden;visible;hidden;hidden" keyTimes="0;0.40393;0.45089;1" calcMode="discrete" dur="56s" repeatCount="indefinite"/>
