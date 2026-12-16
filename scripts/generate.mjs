@@ -1231,12 +1231,12 @@ function buildContent(stats) {
   ];
 
   const footer = [
-    { label: "Website", url: "https://hashirsajid.vercel.app", width: 146, pct: "17%" },
+    { label: "Website", url: "https://hashirsajid.com", width: 146, pct: "17%" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 146, pct: "17%" },
     { label: "X", url: "https://x.com/Hashir_Sajid_", width: 138, pct: "16%" },
     { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 146, pct: "17%" },
     { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 138, pct: "16%" },
-    { label: "Resume", url: "https://hashirsajid.vercel.app/resume", width: 146, pct: "17%" },
+    { label: "Resume", url: "https://hashirsajid.com/resume", width: 146, pct: "17%" },
   ];
 
   const patreonUrl =
@@ -1246,7 +1246,7 @@ function buildContent(stats) {
 }
 
 function buildReadme(hashes, content, enabledThemes) {
-  const masterImg = `<a href="https://hashirsajid.vercel.app">${mediaTag("profile", "100%", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
+  const masterImg = `<a href="https://hashirsajid.com">${mediaTag("profile", "100%", "Hashir Sajid — Full-Stack & AI Engineer", hashes, enabledThemes)}</a>`;
 
   const footRow = content.footer
     .map((f, i) => `<a href="${f.url}">${mediaTag(`foot-${i + 1}`, f.pct, f.label, hashes, enabledThemes)}</a>`)
