@@ -1232,11 +1232,11 @@ function buildContent(stats) {
 
   const footer = [
     { label: "Website", url: "https://hashirsajid.com", width: 146, pct: "17%" },
-    { label: "LinkedIn", url: "https://www.linkedin.com/in/hashir-sajid-443a68274/", width: 146, pct: "17%" },
-    { label: "X", url: "https://x.com/Hashir_Sajid_", width: 138, pct: "16%" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/hashirsajid", width: 146, pct: "17%" },
+    { label: "X", url: "https://x.com/hs58200p", width: 138, pct: "16%" },
     { label: "Discord", url: "https://discord.com/users/1348037205976940547", width: 146, pct: "17%" },
-    { label: "Email", url: "mailto:hashirsajid58200@gmail.com", width: 138, pct: "16%" },
-    { label: "Resume", url: "https://hashirsajid.com/resume", width: 146, pct: "17%" },
+    { label: "Email", url: "mailto:hs58200p@gmail.com", width: 138, pct: "16%" },
+    { label: "Resume", url: "https://drive.google.com/file/d/1giHDGaktcZl7ApcaX5ElPsXwaMOYE9qY/view?usp=drive_link", width: 146, pct: "17%" },
   ];
 
   const patreonUrl =
