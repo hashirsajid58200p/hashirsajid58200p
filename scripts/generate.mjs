@@ -1176,6 +1176,12 @@ function buildContent(stats) {
 
   const projects = [
     {
+      name: "SOPRecorder",
+      desc: "Free, offline desktop SOP & guide recorder.",
+      logo: "logos/soprecorder.png",
+      url: "https://soprecorder.com",
+    },
+    {
       name: "Infinity LLM",
       desc: "Offline LLMs and local RAG running on device.",
       logo: "logos/infinity-llm.png",
@@ -1192,14 +1198,6 @@ function buildContent(stats) {
       desc: `Multi-tenant AI chatbot & ${npmLabel}+ npm widget.`,
       logo: "logos/aptus-favicon.png",
       url: "https://aptus-ai.vercel.app",
-    },
-    {
-      name: "Stride",
-      desc: "Footwear e-commerce with RAG search & Stripe.",
-      logo: "logos/stride-dark.png",
-      logoLight: "logos/stride-light.png",
-      logoWide: true,
-      url: "https://stride-next.vercel.app",
     },
   ];
 
@@ -1223,10 +1221,10 @@ function buildContent(stats) {
       url: "https://github.com/hashirsajid58200p/grub-themes",
     },
     {
-      name: "WebBroom",
-      desc: "Privacy-first extension blocking Shorts & clutter.",
-      logo: "logos/webbroom.png",
-      url: "https://github.com/hashirsajid58200p/WebBroom",
+      name: "AdShinobi",
+      desc: "Stealth MV3 blocker for ads, trackers & AI slop.",
+      logo: "logos/adshinobi.png",
+      url: "https://github.com/hashirsajid58200p/adShinobi",
     },
   ];
 
