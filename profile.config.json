@@ -11,71 +11,195 @@
     {
       "category": "LANGUAGES",
       "items": [
-        { "name": "TypeScript", "icon": "typescript" },
-        { "name": "JavaScript", "icon": "javascript" },
-        { "name": "Python", "icon": "python" },
-        { "name": "C#", "icon": "csharp" },
-        { "name": "Shell", "icon": "shell" },
-        { "name": "HTML5", "icon": "html5" }
+        {
+          "name": "TypeScript",
+          "icon": "typescript"
+        },
+        {
+          "name": "JavaScript",
+          "icon": "javascript"
+        },
+        {
+          "name": "Python",
+          "icon": "python"
+        },
+        {
+          "name": "C#",
+          "icon": "csharp"
+        },
+        {
+          "name": "Shell",
+          "icon": "shell"
+        },
+        {
+          "name": "HTML5",
+          "icon": "html5"
+        }
       ]
     },
     {
       "category": "FRONTEND",
       "items": [
-        { "name": "React", "icon": "react" },
-        { "name": "Next.js", "icon": "nextjs" },
-        { "name": "Tailwind", "icon": "tailwind" },
-        { "name": "Redux", "icon": "redux" },
-        { "name": "Vite", "icon": "vite" },
-        { "name": "Expo", "icon": "expo" }
+        {
+          "name": "React",
+          "icon": "react"
+        },
+        {
+          "name": "Next.js",
+          "icon": "nextjs"
+        },
+        {
+          "name": "Tailwind",
+          "icon": "tailwind"
+        },
+        {
+          "name": "Redux",
+          "icon": "redux"
+        },
+        {
+          "name": "Vite",
+          "icon": "vite"
+        },
+        {
+          "name": "Expo",
+          "icon": "expo"
+        }
       ]
     },
     {
       "category": "BACKEND",
       "items": [
-        { "name": "Node.js", "icon": "nodejs" },
-        { "name": "Express", "icon": "express" },
-        { "name": "Hono", "icon": "hono" },
-        { "name": ".NET", "icon": "dotnet" },
-        { "name": "Firebase", "icon": "firebase" },
-        { "name": "Stripe", "icon": "stripe" }
+        {
+          "name": "Node.js",
+          "icon": "nodejs"
+        },
+        {
+          "name": "Express",
+          "icon": "express"
+        },
+        {
+          "name": "Hono",
+          "icon": "hono"
+        },
+        {
+          "name": ".NET",
+          "icon": "dotnet"
+        },
+        {
+          "name": "Firebase",
+          "icon": "firebase"
+        },
+        {
+          "name": "Stripe",
+          "icon": "stripe"
+        }
       ]
     },
     {
       "category": "DATABASES",
       "items": [
-        { "name": "PostgreSQL", "icon": "postgresql" },
-        { "name": "Supabase", "icon": "supabase" },
-        { "name": "MongoDB", "icon": "mongodb" },
-        { "name": "MySQL", "icon": "mysql" },
-        { "name": "SQLite", "icon": "sqlite" },
-        { "name": "Prisma", "icon": "prisma" }
+        {
+          "name": "PostgreSQL",
+          "icon": "postgresql"
+        },
+        {
+          "name": "Supabase",
+          "icon": "supabase"
+        },
+        {
+          "name": "MongoDB",
+          "icon": "mongodb"
+        },
+        {
+          "name": "MySQL",
+          "icon": "mysql"
+        },
+        {
+          "name": "SQLite",
+          "icon": "sqlite"
+        },
+        {
+          "name": "Prisma",
+          "icon": "prisma"
+        }
       ]
     },
     {
       "category": "AI",
       "items": [
-        { "name": "Gemini", "icon": "gemini" },
-        { "name": "OpenAI", "icon": "openai" },
-        { "name": "Claude", "icon": "claude" },
-        { "name": "LangChain", "icon": "langchain" },
-        { "name": "Ollama", "icon": "ollama" },
-        { "name": "HuggingFace", "icon": "huggingface" }
+        {
+          "name": "Gemini",
+          "icon": "gemini"
+        },
+        {
+          "name": "OpenAI",
+          "icon": "openai"
+        },
+        {
+          "name": "Claude",
+          "icon": "claude"
+        },
+        {
+          "name": "LangChain",
+          "icon": "langchain"
+        },
+        {
+          "name": "Ollama",
+          "icon": "ollama"
+        },
+        {
+          "name": "HuggingFace",
+          "icon": "huggingface"
+        }
       ]
     },
     {
       "category": "DEVOPS",
       "items": [
-        { "name": "AWS", "icon": "aws" },
-        { "name": "Cloudflare", "icon": "cloudflare" },
-        { "name": "Docker", "icon": "docker" },
-        { "name": "Terraform", "icon": "terraform" },
-        { "name": "Linux", "icon": "linux" },
-        { "name": "Git", "icon": "git" }
+        {
+          "name": "AWS",
+          "icon": "aws"
+        },
+        {
+          "name": "Cloudflare",
+          "icon": "cloudflare"
+        },
+        {
+          "name": "Docker",
+          "icon": "docker"
+        },
+        {
+          "name": "Terraform",
+          "icon": "terraform"
+        },
+        {
+          "name": "Linux",
+          "icon": "linux"
+        },
+        {
+          "name": "Git",
+          "icon": "git"
+        }
       ]
     }
   ],
   "projects": [
+    {
+      "id": "soprecorder",
+      "name": "SOPRecorder",
+      "desc": "Free, offline desktop SOP recorder",
+      "stack": "Rust · Tauri v2 · React",
+      "logo": "logos/soprecorder.png",
+      "url": "https://soprecorder.com"
+    },
+    {
+      "id": "adshinobi",
+      "name": "AdShinobi",
+      "desc": "Stealth MV3 ad & AI slop blocker",
+      "stack": "TypeScript · MV3 Extension",
+      "logo": "logos/adshinobi.png",
+      "url": "https://github.com/hashirsajid58200p/adShinobi"
+    },
     {
       "id": "infinity-llm",
       "name": "Infinity LLM",
@@ -127,40 +251,45 @@
       "url": "https://github.com/hashirsajid58200p/grub-themes"
     },
     {
-      "id": "webbroom",
-      "name": "WebBroom",
-      "desc": "Blocks ads, Shorts, Reels & clutter",
-      "stack": "TypeScript · MV3 Extension",
-      "logo": "logos/webbroom.png",
-      "url": "https://github.com/hashirsajid58200p/webbroom"
-    },
-    {
       "id": "formundo",
       "name": "FormUndo",
       "desc": "Encrypted local form draft recovery",
       "stack": "TypeScript · AES-256-GCM",
       "logo": "logos/formundo.png",
       "url": "https://hashirsajid58200p.github.io/formundo/"
-    },
-    {
-      "id": "dloader",
-      "name": "DLoader",
-      "desc": "Universal video timestamp bookmarks",
-      "stack": "JavaScript · Chrome Extension",
-      "logo": "logos/dloader.png",
-      "url": "https://github.com/hashirsajid58200p/dloader"
     }
   ],
   "fastfetch": {
     "userHost": "hashir@Vergil",
     "rows": [
-      { "key": "OS", "value": "Ubuntu 26.04.1 LTS x86_64" },
-      { "key": "Host", "value": "R14P Series" },
-      { "key": "Kernel", "value": "Linux 7.0.0-44-generic" },
-      { "key": "DE / Shell", "value": "GNOME · bash" },
-      { "key": "CPU", "value": "AMD Ryzen 5 7430U" },
-      { "key": "GPU", "value": "AMD Radeon Graphics" },
-      { "key": "Memory", "value": "24.00 GiB" }
+      {
+        "key": "OS",
+        "value": "Ubuntu 26.04.1 LTS x86_64"
+      },
+      {
+        "key": "Host",
+        "value": "R14P Series"
+      },
+      {
+        "key": "Kernel",
+        "value": "Linux 7.0.0-44-generic"
+      },
+      {
+        "key": "DE / Shell",
+        "value": "GNOME · bash"
+      },
+      {
+        "key": "CPU",
+        "value": "AMD Ryzen 5 7430U"
+      },
+      {
+        "key": "GPU",
+        "value": "AMD Radeon Graphics"
+      },
+      {
+        "key": "Memory",
+        "value": "24.00 GiB"
+      }
     ]
   },
   "links": [
